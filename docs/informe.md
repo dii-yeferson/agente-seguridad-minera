@@ -84,7 +84,7 @@ Formato: texto delimitado por `|`, con cabecera, codificación ISO‑8859‑1 y 
 |---|---|---|
 | 1 | Exposición = **horas‑hombre**, no producción | Las minas metálicas y no metálicas no reportan producción; las horas sí son comparables. |
 | 2 | Tasa de incidencia = lesiones / horas × **200,000** | Estándar internacional: 100 trabajadores × 40 h × 50 semanas. |
-| 3 | Mina activa en un trimestre = **horas > 0** en ese trimestre | No se usa el estado actual de la mina: excluiría minas que operaron y cerraron después (**sesgo de supervivencia**). |
+| 3 | Mina activa en un trimestre = **horas > 0** en ese trimestre | No se usa el estado actual de la mina: excluiría minas que operaron y cerraron después (**sesgo de supervivencia**). En el último trimestre completo hay 11,491 minas con horas‑hombre, pero solo 6,465 figuran hoy como "Active": filtrar por estado actual habría descartado el **44 %** de las minas que sí operaron. |
 | 4 | Solo accidentes del **operador** | Las horas de contratistas están en otro archivo; así numerador y denominador son la misma población. |
 | 5 | Etiqueta **hacia adelante** | Variables con información hasta el trimestre *t*; etiqueta = hubo accidente con días perdidos (o fatal) en *t+1*. Evita fuga de información. |
 | 6 | Accidente con días perdidos = días perdidos > 0 **o fatalidad** | Una fatalidad no registra días perdidos, pero es el peor caso. |
@@ -114,12 +114,16 @@ Formato: texto delimitado por `|`, con cabecera, codificación ISO‑8859‑1 y 
 | Registros de horas válidos | [PENDIENTE] |
 | Mina‑trimestres totales / activos (horas > 0) | [PENDIENTE] / [PENDIENTE] |
 | Mina‑trimestres con accidentes sin horas (descartados) | [PENDIENTE] |
-| **Tabla oro: mina‑trimestres (2016 – último completo)** | [PENDIENTE] |
-| Minas distintas | [PENDIENTE] |
-| Filas con etiqueta | [PENDIENTE] |
-| Tasa de positivos | [PENDIENTE] % |
+| **Tabla oro: mina‑trimestres (2016 – último completo)** | 490,869 |
+| Minas distintas | 19,348 |
+| Filas con etiqueta | 479,378 |
+| — de ellas, positivas (accidente con días perdidos en *t+1*) | 14,533 |
+| Tasa de positivos | 3.03 % |
 | Último trimestre completo | [PENDIENTE] |
-| Minas activas en el trimestre actual (a puntuar) | [PENDIENTE] |
+| Minas activas en el trimestre actual (a puntuar) | 11,491 |
+| — de ellas, con estado "Active" hoy en `Mines.txt` | 6,465 |
+
+**Evidencia del filtro por actividad.** De las 11,491 minas que reportaron horas‑hombre en el último trimestre completo, solo 6,465 figuran hoy como "Active". Un filtro por `CURRENT_MINE_STATUS` habría descartado el 44 % de las minas que sí operaron en el periodo, sesgando el panel hacia las que sobrevivieron.
 
 ### 2.6 Variables del modelo
 
@@ -160,12 +164,16 @@ No se usa partición aleatoria: mezclaría trimestres futuros en el entrenamient
 
 | Modelo | Configuración | Por qué |
 |---|---|---|
-| **Regresión logística** | Estandarización + `LogisticRegression` | Interpretable: cada coeficiente indica dirección y magnitud del efecto; línea base sólida. |
-| **Random Forest** | 100 árboles, profundidad 8, mínimo 50 muestras por hoja | Captura no linealidades e interacciones (p. ej., minas subterráneas pequeñas). La regularización evita sobreajuste en un evento poco frecuente. |
+| **Regresión logística** | Estandarización + `LogisticRegression(class_weight="balanced")` | Interpretable: cada coeficiente indica dirección y magnitud del efecto; línea base sólida. |
+| **Random Forest** | 100 árboles, profundidad 8, mínimo 50 muestras por hoja, `class_weight="balanced"` | Captura no linealidades e interacciones (p. ej., minas subterráneas pequeñas). La regularización evita sobreajuste en un evento poco frecuente. |
+
+**Desbalance de clases.** Solo el 3.03 % de los mina‑trimestres son positivos. Un modelo que nunca predijera accidentes tendría 97 % de exactitud y no serviría de nada, por eso **la exactitud no se usa** para comparar: se usan ROC‑AUC, PR‑AUC, recall y, como criterio de elección, el costo en soles. Ambos modelos se entrenan con `class_weight="balanced"` para que el evento raro pese lo mismo que el frecuente.
+
+**Corrección de probabilidades.** El reponderado entrena como si la mitad de los casos fueran positivos, lo que infla las probabilidades. Se corrigen al prior real de entrenamiento π con *p = p_w·π / (p_w·π + (1 − p_w)(1 − π))*. Es una transformación monótona: no cambia el ranking ni el AUC, pero hace que la probabilidad que ve el supervisor y el costo evitado esperado del plan sean interpretables. El navegador aplica la misma corrección a la salida del ONNX.
 
 ### 3.3 Selección del umbral
 
-Para cada modelo se recorren umbrales de 0.00 a 1.00 (paso 0.01) sobre **validación** y se elige el que **minimiza el costo total en soles** con la matriz de §1.4. Con un evento poco frecuente y un falso negativo 24 veces más caro que un falso positivo, el umbral óptimo es bastante menor que 0.5.
+Para cada modelo se recorren umbrales de 0.00 a 1.00 sobre **validación** (paso 0.0025 hasta 0.20, donde cae el óptimo por el desbalance, y 0.01 después) y se elige el que **minimiza el costo total en soles** con la matriz de §1.4. Con un evento poco frecuente y un falso negativo 24 veces más caro que un falso positivo, el umbral óptimo es bastante menor que 0.5.
 
 [PENDIENTE: figura — curva costo vs. umbral en validación, ambos modelos, marcando el óptimo (`curva_umbral_validacion` de metricas.json)]
 

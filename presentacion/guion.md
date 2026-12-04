@@ -52,10 +52,10 @@ Mencionar solo tres, las que más preguntan:
 
 > "Tres decisiones clave:
 > 1. **Tasa de incidencia por 200 mil horas‑hombre**, el estándar internacional.
-> 2. **Sin sesgo de supervivencia**: una mina cuenta como activa si reportó horas ese trimestre, no por su estado de hoy; si no, perderíamos las minas que cerraron.
+> 2. **Sin sesgo de supervivencia**: una mina cuenta como activa si reportó horas ese trimestre, no por su estado de hoy. De 11,491 minas que operaron en el último trimestre, solo 6,465 figuran hoy como activas: habríamos perdido el 44 %.
 > 3. **La etiqueta mira hacia adelante**: con datos hasta este trimestre predecimos el siguiente. No hay fuga de información.
 >
-> El resultado es una tabla de [PENDIENTE: N] mina‑trimestres, de 2016 a [PENDIENTE: último trimestre], con un [PENDIENTE: %] de casos positivos."
+> El resultado es una tabla de 490,869 mina‑trimestres de 19,348 minas, de 2016 a [PENDIENTE: último trimestre], con apenas un 3 % de casos positivos."
 
 ---
 
@@ -95,7 +95,7 @@ Mencionar solo tres, las que más preguntan:
 
 **Diapositiva 10 — LLM, herramientas, y por qué no fine‑tuning.**
 
-> "Elegimos un **LLM de pesos abiertos, [PENDIENTE: modelo], a través de la API de NVIDIA**. No elegimos GPT ni Claude porque con ellos los datos siempre salen a un tercero. Con un modelo abierto, el **mismo modelo** se instala en un servidor de la minera con un contenedor NIM y la aplicación solo cambia una URL.
+> "Elegimos un **LLM de pesos abiertos, Kimi K2 Instruct, a través de la API de NVIDIA**. No elegimos GPT ni Claude porque con ellos los datos siempre salen a un tercero. Con un modelo abierto, el **mismo modelo** se instala en un servidor de la minera con un contenedor NIM y la aplicación solo cambia una URL.
 >
 > Tiene seis herramientas: buscar mina, predecir, explicar factores, priorizar, simular escenario y consultar definiciones.
 >

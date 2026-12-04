@@ -112,14 +112,14 @@ Derivados de §1, en orden de peso:
 
 | Alternativa | On‑premise | Tool calling | Español | Costo piloto | Veredicto |
 |---|---|---|---|---|---|
-| **LLM de pesos abiertos (~70B, instruct) vía API de NVIDIA / NIM** | **Sí**: el mismo modelo se despliega como contenedor NIM en un servidor con GPU de la empresa | Sí, interfaz compatible con OpenAI | Bueno | Créditos gratuitos de desarrollo | **Elegido** |
+| **LLM de pesos abiertos (Kimi K2 Instruct, MoE) vía API de NVIDIA / NIM** | **Sí**: el mismo modelo se despliega como contenedor NIM en un servidor con GPU de la empresa | Sí, interfaz compatible con OpenAI | Bueno | Créditos gratuitos de desarrollo | **Elegido** |
 | API propietaria de frontera (GPT, Claude, Gemini) | No: los datos siempre salen a un tercero | Excelente | Excelente | Pago por token | Mejor calidad bruta, pero **sin ruta on‑premise** y con dependencia de un único proveedor. Sería la elección si la confidencialidad no fuera restricción. |
 | Modelo pequeño local (7–8B, p. ej. con Ollama en la laptop) | Sí, incluso sin servidor | Irregular: más errores de esquema y de selección de herramienta | Aceptable | Cero | Atractivo para conectividad nula, pero el tool calling poco confiable aumenta R4. Queda como **plan de contingencia** (§9). |
 | Sin LLM (solo dashboard) | Sí | — | — | Cero | Cumple R1–R4, pero falla R6: el usuario debe saber qué filtro mover y cómo leer un coeficiente. El LLM aporta la capa de explicación y consulta libre. |
 
 ### 4.3 Elección
 
-**Modelo de pesos abiertos con tool calling, servido por la API de NVIDIA** (modelo exacto: ver §12, punto 1), con estos parámetros:
+**Modelo de pesos abiertos con tool calling, servido por la API de NVIDIA: `moonshotai/kimi-k2-instruct`** (se puede cambiar sin tocar código con la variable `NVIDIA_MODEL`), con estos parámetros:
 
 - `temperature` baja (0–0.2): se busca consistencia, no creatividad.
 - Límite de tokens de salida acotado: respuestas breves y operativas.
@@ -133,18 +133,21 @@ Derivados de §1, en orden de peso:
 
 Las herramientas son la única vía por la que el LLM accede a datos. Todas son funciones deterministas, con entradas validadas y salida JSON.
 
-| Herramienta | Entrada | Salida | Qué evita |
-|---|---|---|---|
-| `buscar_mina` | nombre parcial, ID MSHA, estado, tipo, commodity | lista de minas con ID y atributos | Que el LLM invente o confunda minas. |
-| `predecir_riesgo` | `mine_id` (trimestre actual) | probabilidad, ¿supera el umbral?, valores de las 10 variables | Que el LLM estime riesgo "a ojo". |
-| `explicar_factores` | `mine_id` | cada variable comparada con la mediana de entrenamiento y su peso en el modelo (coeficiente o importancia) | Explicaciones inventadas; toda explicación sale de `importancias` y `referencia_mediana` de `metricas.json`. |
-| `priorizar_inspecciones` | cupo de inspecciones (opcional), filtros | ranking de minas por probabilidad, costo esperado del plan vs. referencias (inspeccionar todas, regla del trimestre anterior) | Errores aritméticos al sumar costos y ordenar. |
-| `simular_escenario` | `mine_id` + cambios en variables ("¿y si la tasa 4t bajara a la mitad?") | probabilidad antes y después | Escenarios sin base; los valores fuera de rango (p01–p99 de entrenamiento) se rechazan con aviso. |
-| `consultar_definicion` | término ("tasa de incidencia", "días perdidos", "umbral") | definición y fórmula del glosario del proyecto (`databricks/definiciones/`) | Definiciones incorrectas; el glosario es la fuente única. |
+Implementadas en `lib/tools.ts`; el bucle de tool calling está en `lib/agent.ts`.
 
-**Por qué corren en el navegador.** El modelo ONNX pesa poco y los datos del trimestre actual son unos miles de filas: caben en el cliente. Ejecutar las herramientas localmente significa que el servidor `/api/llm` **solo ve texto**, nunca la tabla completa (R1), y que si el LLM no está disponible las herramientas siguen funcionando desde la interfaz (R2).
+| Herramienta | Entrada | Salida | Validación | Qué evita |
+|---|---|---|---|---|
+| `consultar_datos` | `sql` (DuckDB) | hasta 200 filas del historial (50 se envían al LLM) | Solo `SELECT`/`WITH`, una sentencia, solo la tabla `gold`; sin funciones de lectura de archivos. Además DuckDB queda con `enable_external_access = false`. | Que el LLM invente cifras históricas o lea otra cosa que la tabla oro. |
+| `predecir` | `mine_id` | probabilidad, umbral, clasificación, posición en el ranking, valores de las 10 variables | El `mine_id` existe y reportó horas en el trimestre actual; si existe pero está inactiva, se dice desde cuándo. | Que el LLM estime riesgo "a ojo". |
+| `explicar_prediccion` | `mine_id` | para cada variable: valor, mediana del sector y efecto en puntos porcentuales (probabilidad real − probabilidad con esa variable en la mediana) | Igual que `predecir`. | Explicaciones inventadas: el efecto se calcula con el mismo modelo ONNX. |
+| `simular_escenario` | `mine_id` + `cambios` (nuevos valores absolutos) | probabilidad actual y del escenario, diferencia en pp | Variables permitidas, valores no negativos, binarias 0/1, tope de 3× el máximo observado, y coherencia física: no más de 24 h × 92 días por trabajador en un trimestre. Si cambian los trabajadores, las horas se ajustan en proporción. | Escenarios imposibles presentados como válidos. |
+| `proponer_plan_inspeccion` | `cantidad` (1–50), filtro opcional por estado o lista de `mine_id` | plan priorizado con costo de inspecciones, costo evitado esperado y beneficio neto, en estado **PENDIENTE_APROBACION** | Rango de `cantidad`, código de estado, cada `mine_id` verificado. | Que el agente actúe por su cuenta: el bucle **se detiene** aquí. |
 
-**Diseño de las salidas.** Cada herramienta devuelve, además del resultado, la versión del modelo y el umbral usados. Así cada respuesta del agente queda trazable (R5).
+**Aprobación humana.** `proponer_plan_inspeccion` no ejecuta nada. La interfaz muestra una tarjeta con **Aprobar / Rechazar** y un comentario opcional; solo después del clic el plan se registra en el **log de auditoría** (fecha, plan, unidades, costos, decisión y usuario), y el agente recibe la decisión para confirmarla.
+
+**Por qué corren en el navegador.** El modelo ONNX pesa poco y los datos del trimestre actual son unos miles de filas: caben en el cliente. Ejecutar las herramientas localmente significa que el servidor `/api/llm` **solo ve la conversación y los resultados resumidos de las herramientas**, nunca la tabla completa ni el modelo (R1), y que si el LLM no está disponible las herramientas siguen funcionando desde la interfaz (R2).
+
+**Diseño de las salidas.** Cada herramienta devuelve el resultado junto con la lista de validaciones que pasó, o un error de validación explícito. Cada pregunta genera una **traza JSON** (llamadas al LLM, herramientas, argumentos, validaciones, resultados, tiempos y decisión humana) que se descarga desde el chat; así cada respuesta del agente queda trazable (R5).
 
 ---
 
@@ -220,6 +223,8 @@ En capas, de la entrada a la decisión:
 
 La función crítica para la seguridad —saber qué minas tienen mayor riesgo— **nunca depende de la conexión**.
 
+Todos los binarios del navegador (DuckDB‑WASM, su extensión Parquet y ONNX Runtime Web) se sirven desde el mismo dominio de la aplicación: no hay dependencias de CDNs externos al cargar la página.
+
 ---
 
 ## 10. Costo
@@ -228,7 +233,7 @@ La función crítica para la seguridad —saber qué minas tienen mayor riesgo�
 |---|---|---|
 | ETL y entrenamiento | Databricks (edición gratuita, cómputo serverless) | Un job trimestral; minutos de cómputo |
 | Inferencia del modelo | **Cero**: corre en el navegador del usuario | Cero |
-| Hosting de la aplicación | Plan gratuito de una plataforma de hosting estático/serverless | Servidor interno existente |
+| Hosting de la aplicación | Vercel, plan gratuito (una sola función de servidor: `/api/llm`) | Servidor interno existente |
 | LLM | Créditos gratuitos de desarrollo de NVIDIA | Por token en la nube, o costo fijo de un servidor con GPU on‑premise |
 
 **Orden de magnitud del LLM.** Una consulta típica con 2–3 llamadas a herramientas consume del orden de 3,000–6,000 tokens. Un equipo de seguridad que hace unas cientos de consultas por trimestre consume del orden de un millón de tokens: con precios de mercado de modelos abiertos, **unos pocos dólares por trimestre** `[PENDIENTE: ajustar con el precio vigente por millón de tokens y el consumo medido en las pruebas]`.
@@ -273,10 +278,7 @@ La función crítica para la seguridad —saber qué minas tienen mayor riesgo�
 
 ## 12. Pendientes de confirmar con la implementación
 
-Antes de entregar, verificar contra el código de `app/` y `lib/` (otra sesión) y eliminar esta sección:
+Eliminar esta sección antes de entregar:
 
-1. **Modelo LLM exacto** usado en `app/api/llm` (identificador del catálogo de NVIDIA) y actualizar §4.3. `[PENDIENTE]`
-2. **Nombres finales de las herramientas** y sus parámetros; ajustar la tabla de §5. `[PENDIENTE]`
-3. Si el bucle de herramientas se ejecuta en el navegador (como describe §2 y §5) o en la ruta de servidor; si es en el servidor, actualizar §5 y §8. `[PENDIENTE]`
-4. Plataforma de hosting de la aplicación (§10). `[PENDIENTE]`
-5. Modelo elegido (RL o RF) y umbral final de `metricas.json`. `[PENDIENTE: métricas del notebook 02]`
+1. Modelo elegido (RL o RF) y umbral final de `metricas.json`. `[PENDIENTE: métricas del notebook 02]`
+2. Consumo de tokens medido en las pruebas (§10). `[PENDIENTE]`
