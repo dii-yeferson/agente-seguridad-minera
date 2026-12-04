@@ -61,7 +61,7 @@ DATOS DISPONIBLES (tabla DuckDB \`gold\`, una fila por mina y trimestre, ${ctx.f
 - es_subterranea, es_carbon (0/1), etiqueta (1 si hubo accidente con días perdidos el trimestre siguiente), es_actual (1 = último trimestre completo)
 Último trimestre completo: ${ctx.periodoActual}. Las predicciones son para ${ctx.periodoPredicho}. Hay ${ctx.minas.length.toLocaleString("es-PE")} unidades activas.
 
-MODELO: ${NOMBRES_MODELO[m.modelo_elegido] ?? m.modelo_elegido}, elegido por menor costo esperado en soles. Umbral de decisión: ${(m.umbral * 100).toFixed(0)}% (minimiza el costo con inspección S/ ${m.costos.costo_inspeccion_soles.toLocaleString("es-PE")} y accidente S/ ${m.costos.costo_accidente_soles.toLocaleString("es-PE")}).
+MODELO: ${NOMBRES_MODELO[m.modelo_elegido] ?? m.modelo_elegido}, elegido frente a Random Forest por interpretabilidad (empate técnico en AUC y costo). Umbral de decisión: ${(m.umbral * 100).toFixed(2)}% (minimiza el costo con inspección S/ ${m.costos.costo_inspeccion_soles.toLocaleString("es-PE")} y accidente S/ ${m.costos.costo_accidente_soles.toLocaleString("es-PE")}).
 
 REGLAS:
 1. Toda cifra sale de una herramienta. Nunca inventes datos, minas ni probabilidades.

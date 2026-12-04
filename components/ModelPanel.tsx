@@ -62,7 +62,7 @@ function CurvaCosto({ m }: { m: Metricas }) {
       ))}
       <line x1={x(m.umbral)} x2={x(m.umbral)} y1={P.t} y2={H - P.b} stroke="#ffd60a" strokeDasharray="4 4" />
       <text x={x(m.umbral) + 6} y={P.t + 10} fontSize="11" fill="#ffd60a">
-        umbral elegido {m.umbral.toFixed(2)}
+        umbral elegido {m.umbral.toFixed(4)}
       </text>
     </svg>
   );
@@ -74,7 +74,7 @@ export default function ModelPanel({ abierto, onCerrar, metricas: m }: { abierto
   const nombres = Object.keys(m.modelos);
 
   const filas: [string, (e: EvalModelo) => string][] = [
-    ["Umbral", (e) => e.umbral.toFixed(2)],
+    ["Umbral", (e) => e.umbral.toFixed(4)],
     ["ROC-AUC", (e) => e.roc_auc.toFixed(3)],
     ["PR-AUC", (e) => e.pr_auc.toFixed(3)],
     ["Precisión", (e) => pct(e.precision)],
@@ -88,7 +88,7 @@ export default function ModelPanel({ abierto, onCerrar, metricas: m }: { abierto
   const referencias = useMemo(() => {
     const elegido = m.modelos[m.modelo_elegido].prueba_umbral_optimo;
     const lista = [
-      { nombre: `${NOMBRES_MODELO[m.modelo_elegido]} (umbral ${m.umbral.toFixed(2)})`, costo: elegido.costo_total_soles, insp: elegido.inspecciones, destacado: true },
+      { nombre: `${NOMBRES_MODELO[m.modelo_elegido]} (umbral ${m.umbral.toFixed(4)})`, costo: elegido.costo_total_soles, insp: elegido.inspecciones, destacado: true },
       { nombre: "Práctica actual: trimestre anterior", costo: m.referencias_prueba.regla_trimestre_anterior?.costo_total_soles, insp: m.referencias_prueba.regla_trimestre_anterior?.inspecciones },
       { nombre: "Inspeccionar todas", costo: m.referencias_prueba.inspeccionar_todas?.costo_total_soles, insp: m.referencias_prueba.inspeccionar_todas?.inspecciones },
       { nombre: "No inspeccionar", costo: m.referencias_prueba.no_inspeccionar_ninguna?.costo_total_soles, insp: 0 },
@@ -122,7 +122,7 @@ export default function ModelPanel({ abierto, onCerrar, metricas: m }: { abierto
               <div>
                 <p className="titulo-panel">Elección del modelo según el negocio</p>
                 <h2 className="mt-1 text-2xl font-semibold">
-                  {NOMBRES_MODELO[m.modelo_elegido]} · umbral {m.umbral.toFixed(2)}
+                  {NOMBRES_MODELO[m.modelo_elegido]} · umbral {m.umbral.toFixed(4)}
                 </h2>
                 <p className="mt-1 text-sm text-white/60">Criterio: {m.criterio_eleccion}.</p>
               </div>
@@ -227,8 +227,8 @@ export default function ModelPanel({ abierto, onCerrar, metricas: m }: { abierto
               <section className="mt-6">
                 <h3 className="font-semibold">Sensibilidad a los supuestos de costo</h3>
                 <p className="mb-3 text-xs text-white/50">
-                  Los costos son supuestos. Cada celda: modelo de menor costo en validación, su umbral y el ahorro en
-                  prueba frente a la práctica actual. Caso base: {soles(m.costos.costo_accidente_soles)} :{" "}
+                  Los costos son supuestos. Cada celda: umbral óptimo de {NOMBRES_MODELO[m.modelo_elegido]} y su
+                  ahorro en prueba frente a la práctica actual; abajo, qué modelo tuvo menor costo en validación. Caso base: {soles(m.costos.costo_accidente_soles)} :{" "}
                   {soles(m.costos.costo_inspeccion_soles)}, eficacia {pct(m.costos.eficacia_inspeccion, 0)}.
                 </p>
                 <div className="vidrio-suave overflow-x-auto">
@@ -250,17 +250,17 @@ export default function ModelPanel({ abierto, onCerrar, metricas: m }: { abierto
                           {eficacias.map((e) => {
                             const s = sens.find((x) => x.razon === r && x.eficacia === e)!;
                             const mejor = s.mejor_modelo_validacion;
-                            const datos = s[mejor] as { umbral: number; costo_prueba_soles: number };
+                            const datos = s[m.modelo_elegido] as { umbral: number; costo_prueba_soles: number };
                             const ahorro = 1 - datos.costo_prueba_soles / s.prueba_regla_trimestre_anterior_soles;
                             return (
                               <td key={e} className={`px-3 py-2 text-center ${s.caso_base ? "bg-[#ffd60a]/10" : ""}`}>
-                                <p className="text-xs" style={{ color: COLORES[mejor] }}>
-                                  {NOMBRES_MODELO[mejor]}
-                                </p>
-                                <p className="tabular text-xs text-white/60">umbral {datos.umbral.toFixed(2)}</p>
+                                <p className="tabular text-xs text-white/60">umbral {datos.umbral.toFixed(4)}</p>
                                 <p className={`tabular font-semibold ${ahorro >= 0 ? "text-[#7ee2a0]" : "text-[#ff8a80]"}`}>
                                   {ahorro >= 0 ? "−" : "+"}
-                                  {pct(Math.abs(ahorro), 0)} costo
+                                  {pct(Math.abs(ahorro), 1)} costo
+                                </p>
+                                <p className="text-[10px]" style={{ color: COLORES[mejor] }}>
+                                  mejor: {NOMBRES_MODELO[mejor]}
                                 </p>
                               </td>
                             );

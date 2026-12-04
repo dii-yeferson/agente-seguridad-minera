@@ -205,7 +205,7 @@ export default function Dashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="vidrio-suave px-3 py-1.5">
-            Modelo: <b>{NOMBRES_MODELO[m.modelo_elegido]}</b> · umbral <b>{pct(m.umbral, 0)}</b>
+            Modelo: <b>{NOMBRES_MODELO[m.modelo_elegido]}</b> · umbral <b>{pct(m.umbral, 2)}</b>
           </span>
           <span className="vidrio-suave flex items-center gap-2 px-3 py-1.5">
             <span

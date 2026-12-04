@@ -79,7 +79,7 @@ export default function RiskGauge({ prob, umbral }: { prob: number; umbral: numb
         className="-mt-4 rounded-full px-4 py-1.5 text-sm font-semibold"
         style={{ background: `${color}22`, color, border: `1px solid ${color}55` }}
       >
-        {prob >= umbral ? "Inspeccionar" : "Bajo el umbral"} · umbral {pct(umbral, 0)}
+        {prob >= umbral ? "Inspeccionar" : "Bajo el umbral"} · umbral {pct(umbral, 2)}
       </span>
     </div>
   );

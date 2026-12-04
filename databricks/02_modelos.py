@@ -236,23 +236,45 @@ display(tabla_sens)
 
 # COMMAND ----------
 
-# MAGIC %md ## Elección del modelo: menor costo esperado en validación (el periodo de prueba solo se reporta)
+# MAGIC %md
+# MAGIC ## Elección del modelo
+# MAGIC
+# MAGIC Resultado de la comparación: **empate técnico**. ROC-AUC 0.8977 (RL) vs 0.8980 (RF), PR-AUC 0.4037 vs 0.3999
+# MAGIC (gana la logística) y costo en prueba S/ 292.30 M vs S/ 291.83 M (0.16 %, dentro del ruido). En la tabla de
+# MAGIC sensibilidad el mejor modelo se alterna entre ambos según el escenario.
+# MAGIC
+# MAGIC Con rendimiento equivalente, el desempate es de negocio: **regresión logística**, porque es interpretable. El
+# MAGIC supervisor debe justificar ante su jefatura por qué envía una inspección a una unidad, y los coeficientes
+# MAGIC descomponen la predicción variable por variable (`explicar_prediccion`). El Random Forest queda como modelo comparado.
+# MAGIC El umbral es el que minimiza el costo de la logística en validación; el periodo de prueba solo se reporta.
 
 # COMMAND ----------
 
-elegido = min(resultados, key=lambda n: resultados[n]["validacion_umbral_optimo"]["costo_total_soles"])
+MODELO_ELEGIDO = "regresion_logistica"
+ALTERNATIVO = "random_forest"
+
+cv_eleg = resultados[MODELO_ELEGIDO]["validacion_umbral_optimo"]["costo_total_soles"]
+cv_alt = resultados[ALTERNATIVO]["validacion_umbral_optimo"]["costo_total_soles"]
+diferencia_costo_validacion = (cv_eleg - cv_alt) / cv_alt
+print(f"Diferencia de costo en validación RL vs RF: {diferencia_costo_validacion:+.2%}")
+print("Mejor modelo por escenario de sensibilidad:", [f["mejor_modelo_validacion"] for f in sensibilidad])
+
+elegido = MODELO_ELEGIDO
 modelo = modelos[elegido]
 umbral = resultados[elegido]["umbral_optimo"]
 print("Modelo elegido:", elegido, "· umbral:", umbral)
 
-# Importancias globales
-if elegido == "regresion_logistica":
-    coef = modelo.named_steps["modelo"].coef_[0]
-    importancias = dict(zip(FEATURES, np.round(coef, 4).tolist()))
-    tipo_importancia = "coeficiente estandarizado (signo = dirección del efecto)"
-else:
-    importancias = dict(zip(FEATURES, np.round(modelo.feature_importances_, 4).tolist()))
-    tipo_importancia = "importancia por reducción de impureza (sin signo)"
+escala = modelo.named_steps["escala"]
+clf = modelo.named_steps["modelo"]
+importancias = dict(zip(FEATURES, np.round(clf.coef_[0], 4).tolist()))
+tipo_importancia = "coeficiente estandarizado (signo = dirección del efecto)"
+# Parámetros completos para descomponer la predicción en log-odds dentro del navegador
+parametros_logistica = {
+    "intercepto": float(clf.intercept_[0]),
+    "coeficientes": dict(zip(FEATURES, clf.coef_[0].astype(float).tolist())),
+    "media": dict(zip(FEATURES, escala.mean_.astype(float).tolist())),
+    "escala": dict(zip(FEATURES, escala.scale_.astype(float).tolist())),
+}
 
 # Valores de referencia para explicar y rangos para validar entradas (sobre datos de entrenamiento, escala original)
 crudo = tr[FEATURES].astype("float64")
@@ -298,7 +320,12 @@ casos = [{"mine_id": r["mine_id"], "periodo": r["periodo"],
 metricas = {
     "modelo_elegido": elegido,
     "umbral": umbral,
-    "criterio_eleccion": "menor costo esperado en soles en el periodo de validación, con el umbral que minimiza ese costo",
+    "criterio_eleccion": (
+        "empate técnico en métricas y costo (diferencia < 0.2 %); desempate de negocio por interpretabilidad: "
+        "la regresión logística permite justificar cada inspección con sus coeficientes"
+    ),
+    "diferencia_costo_validacion_vs_alternativo": round(float(diferencia_costo_validacion), 5),
+    "parametros_logistica": parametros_logistica,
     "features": FEATURES,
     "features_log1p": FEATURES_LOG,
     "onnx": {"input": "input", "output_probabilidades": "probabilities", "columna_positiva": 1},

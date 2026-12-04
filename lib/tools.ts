@@ -242,10 +242,15 @@ export interface Contribucion {
   valor: number;
   mediana_sector: number;
   efecto_pp: number;
+  /** Solo con regresión logística: coeficiente × (valor estandarizado − mediana estandarizada), en log-odds. */
+  contribucion_logodds?: number;
+  coeficiente?: number;
 }
 
 export async function explicar(ctx: Contexto, mina: Mina): Promise<Contribucion[]> {
-  const { features, referencia_mediana } = ctx.metricas;
+  const { features, referencia_mediana, features_log1p, parametros_logistica: lr } = ctx.metricas;
+  const z = (f: string, x: number) =>
+    lr ? ((features_log1p.includes(f) ? Math.log1p(Math.max(x, 0)) : x) - lr.media[f]) / lr.escala[f] : 0;
   const variantes = features.map((f) => ({ ...mina.features, [f]: referencia_mediana[f] ?? 0 }));
   const probs = await predecirLote(variantes);
   return features
@@ -255,6 +260,10 @@ export async function explicar(ctx: Contexto, mina: Mina): Promise<Contribucion[
       valor: mina.features[f],
       mediana_sector: referencia_mediana[f] ?? 0,
       efecto_pp: (mina.prob - probs[i]) * 100,
+      ...(lr && {
+        coeficiente: lr.coeficientes[f],
+        contribucion_logodds: lr.coeficientes[f] * (z(f, mina.features[f]) - z(f, referencia_mediana[f] ?? 0)),
+      }),
     }))
     .sort((a, b) => Math.abs(b.efecto_pp) - Math.abs(a.efecto_pp));
 }
@@ -354,8 +363,19 @@ export async function ejecutarHerramienta(
             probabilidad: Number(m.prob.toFixed(4)),
             metodo:
               "efecto_pp = probabilidad real − probabilidad si esa variable tuviera el valor mediano del sector " +
-              "(en puntos porcentuales; positivo = sube el riesgo).",
-            contribuciones: contrib.map((c) => ({ ...c, efecto_pp: Number(c.efecto_pp.toFixed(2)) })),
+              "(en puntos porcentuales; positivo = sube el riesgo)." +
+              (ctx.metricas.parametros_logistica
+                ? " contribucion_logodds = coeficiente de la regresión logística × (valor − mediana), ambos estandarizados: " +
+                  "es la descomposición exacta y aditiva de la predicción frente a una mina mediana."
+                : ""),
+            contribuciones: contrib.map((c) => ({
+              ...c,
+              efecto_pp: Number(c.efecto_pp.toFixed(2)),
+              ...(c.contribucion_logodds !== undefined && {
+                contribucion_logodds: Number(c.contribucion_logodds.toFixed(3)),
+                coeficiente: Number(c.coeficiente!.toFixed(4)),
+              }),
+            })),
           },
         };
       }

@@ -33,7 +33,7 @@ export default function MineRanking({ minas, umbral, seleccion, onSeleccionar }:
         <p className="titulo-panel">Ranking de riesgo</p>
         <p className="mt-1 text-sm text-white/60">
           <b className="text-[#ff453a]">{num(sobreUmbral)}</b> de {num(minas.length)} unidades superan el umbral de{" "}
-          {pct(umbral, 0)}
+          {pct(umbral, 2)}
         </p>
         <input
           value={filtro}

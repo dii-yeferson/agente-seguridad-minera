@@ -48,6 +48,12 @@ export interface Metricas {
   features_log1p: string[];
   onnx: { input: string; output_probabilidades: string; columna_positiva: number };
   correccion_prior?: { pi_entrenamiento: number; formula: string };
+  parametros_logistica?: {
+    intercepto: number;
+    coeficientes: Record<string, number>;
+    media: Record<string, number>;
+    escala: Record<string, number>;
+  };
   costos: {
     costo_inspeccion_soles: number;
     costo_accidente_soles: number;
