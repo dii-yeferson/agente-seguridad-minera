@@ -1,0 +1,255 @@
+# Databricks notebook source
+# MAGIC %md
+# MAGIC # 02 · Modelos — comparación, matriz de costos, umbral y exportación a ONNX
+# MAGIC
+# MAGIC - **Pregunta de negocio:** ¿qué minas tendrán un accidente con días perdidos el próximo trimestre?
+# MAGIC - **Modelos:** regresión logística (interpretable) vs. Random Forest (no lineal).
+# MAGIC - **Split temporal** (no aleatorio): entrenamiento ≤ 2021 · validación 2022–2023 (elige el umbral) · prueba ≥ 2024.
+# MAGIC - **Métrica de negocio:** costo esperado en soles con una matriz de costos; el umbral se elige minimizándolo.
+# MAGIC - **Salida:** `modelo.onnx` + `metricas.json` en `/Volumes/workspace/default/msha_raw/salida/`.
+
+# COMMAND ----------
+
+# MAGIC %pip install -q skl2onnx onnxruntime
+
+# COMMAND ----------
+
+dbutils.library.restartPython()
+
+# COMMAND ----------
+
+import json
+import os
+
+import numpy as np
+import onnxruntime as ort
+import pandas as pd
+from skl2onnx import convert_sklearn
+from skl2onnx.common.data_types import FloatTensorType
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (average_precision_score, confusion_matrix, f1_score, precision_score,
+                             recall_score, roc_auc_score)
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+SALIDA = "/Volumes/workspace/default/msha_raw/salida"
+
+# ---------------- Supuestos de la matriz de costos (en soles) ----------------
+COSTO_INSPECCION = 5_000      # inspección de 1 unidad: 2 inspectores × 2 días, viáticos, traslado, informe
+COSTO_ACCIDENTE = 120_000     # accidente con días perdidos: atención médica, días perdidos, investigación,
+                              # paralización parcial y posible multa
+EFICACIA_INSPECCION = 0.5     # fracción de accidentes que una inspección a tiempo logra evitar
+# Costo por mina-trimestre según el resultado:
+#   TP (se inspecciona y habría accidente) = inspección + accidente no evitado
+#   FP (se inspecciona y no había riesgo)  = inspección
+#   FN (no se inspecciona y hay accidente) = accidente completo
+#   TN                                     = 0
+C_TP = COSTO_INSPECCION + (1 - EFICACIA_INSPECCION) * COSTO_ACCIDENTE
+C_FP = COSTO_INSPECCION
+C_FN = COSTO_ACCIDENTE
+
+FEATURES = [
+    "horas_trabajadas", "empleados_prom", "tasa_lesiones", "tasa_lesiones_4t", "tasa_lesiones_12t",
+    "accidentes_dp_4t", "tasa_dp_4t", "dias_perdidos_4t", "es_subterranea", "es_carbon",
+]
+# Variables continuas muy sesgadas: entran al modelo como log1p(x). El navegador aplica la misma transformación.
+FEATURES_LOG = FEATURES[:8]
+
+# COMMAND ----------
+
+gold = pd.read_parquet(f"{SALIDA}/gold.parquet")
+lab = gold[gold["etiqueta"].notna()].copy()
+lab["etiqueta"] = lab["etiqueta"].astype(int)
+
+def preparar(df):
+    X = df[FEATURES].astype("float64").copy()
+    X[FEATURES_LOG] = np.log1p(X[FEATURES_LOG].clip(lower=0))
+    return X.to_numpy(dtype=np.float32)
+
+tr = lab[lab["anio"] <= 2021]
+va = lab[lab["anio"].between(2022, 2023)]
+te = lab[lab["anio"] >= 2024]
+Xtr, ytr = preparar(tr), tr["etiqueta"].to_numpy()
+Xva, yva = preparar(va), va["etiqueta"].to_numpy()
+Xte, yte = preparar(te), te["etiqueta"].to_numpy()
+
+split = {
+    "entrenamiento": {"periodo": "2016–2021", "filas": len(tr), "tasa_positivos": round(float(ytr.mean()), 4)},
+    "validacion": {"periodo": "2022–2023", "filas": len(va), "tasa_positivos": round(float(yva.mean()), 4)},
+    "prueba": {"periodo": f"2024–{te['periodo'].max()}", "filas": len(te), "tasa_positivos": round(float(yte.mean()), 4)},
+}
+print(json.dumps(split, indent=2, ensure_ascii=False))
+
+# COMMAND ----------
+
+modelos = {
+    "regresion_logistica": Pipeline([
+        ("escala", StandardScaler()),
+        ("modelo", LogisticRegression(max_iter=2000)),
+    ]),
+    "random_forest": RandomForestClassifier(
+        n_estimators=100, max_depth=8, min_samples_leaf=50, n_jobs=-1, random_state=42,
+    ),
+}
+for nombre, m in modelos.items():
+    m.fit(Xtr, ytr)
+    print("entrenado:", nombre)
+
+# COMMAND ----------
+
+UMBRALES = np.round(np.arange(0.0, 1.0001, 0.01), 2)
+
+def costo(y, pred):
+    tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
+    return float(tp * C_TP + fp * C_FP + fn * C_FN), dict(tp=int(tp), fp=int(fp), fn=int(fn), tn=int(tn))
+
+def evaluar(y, p, umbral):
+    pred = (p >= umbral).astype(int)
+    total, cm = costo(y, pred)
+    return {
+        "umbral": float(umbral),
+        "precision": round(float(precision_score(y, pred, zero_division=0)), 4),
+        "recall": round(float(recall_score(y, pred, zero_division=0)), 4),
+        "f1": round(float(f1_score(y, pred, zero_division=0)), 4),
+        "roc_auc": round(float(roc_auc_score(y, p)), 4),
+        "pr_auc": round(float(average_precision_score(y, p)), 4),
+        "matriz_confusion": cm,
+        "inspecciones": int(pred.sum()),
+        "costo_total_soles": round(total),
+        "costo_por_mina_trimestre_soles": round(total / len(y), 2),
+    }
+
+resultados, curvas = {}, {}
+for nombre, m in modelos.items():
+    pva, pte = m.predict_proba(Xva)[:, 1], m.predict_proba(Xte)[:, 1]
+    curva = []
+    for u in UMBRALES:
+        pred = (pva >= u).astype(int)
+        c, _ = costo(yva, pred)
+        curva.append({
+            "umbral": float(u), "costo_soles": round(c),
+            "precision": round(float(precision_score(yva, pred, zero_division=0)), 4),
+            "recall": round(float(recall_score(yva, pred, zero_division=0)), 4),
+        })
+    u_opt = min(curva, key=lambda r: r["costo_soles"])["umbral"]
+    curvas[nombre] = curva
+    resultados[nombre] = {
+        "umbral_optimo": u_opt,
+        "validacion_umbral_0_5": evaluar(yva, pva, 0.5),
+        "validacion_umbral_optimo": evaluar(yva, pva, u_opt),
+        "prueba_umbral_0_5": evaluar(yte, pte, 0.5),
+        "prueba_umbral_optimo": evaluar(yte, pte, u_opt),
+    }
+
+# Referencias de negocio en el periodo de prueba
+def referencia(pred):
+    total, cm = costo(yte, pred)
+    return {"inspecciones": int(pred.sum()), "costo_total_soles": round(total),
+            "recall": round(float(recall_score(yte, pred, zero_division=0)), 4), "matriz_confusion": cm}
+
+referencias = {
+    "no_inspeccionar_ninguna": referencia(np.zeros_like(yte)),
+    "inspeccionar_todas": referencia(np.ones_like(yte)),
+    # práctica actual descrita por el área: ir a donde hubo accidente con días perdidos el trimestre anterior
+    "regla_trimestre_anterior": referencia((te["accidentes_dp"].to_numpy() > 0).astype(int)),
+}
+
+for nombre, r in resultados.items():
+    v, p = r["validacion_umbral_optimo"], r["prueba_umbral_optimo"]
+    print(f"{nombre:<22} umbral={r['umbral_optimo']:.2f}  AUC val={v['roc_auc']}  "
+          f"costo val=S/ {v['costo_total_soles']:,}  costo prueba=S/ {p['costo_total_soles']:,}  "
+          f"recall prueba={p['recall']}")
+for k, r in referencias.items():
+    print(f"{k:<26} costo prueba=S/ {r['costo_total_soles']:,}  inspecciones={r['inspecciones']:,}")
+
+# COMMAND ----------
+
+# MAGIC %md ## Elección del modelo: menor costo esperado en validación (el periodo de prueba solo se reporta)
+
+# COMMAND ----------
+
+elegido = min(resultados, key=lambda n: resultados[n]["validacion_umbral_optimo"]["costo_total_soles"])
+modelo = modelos[elegido]
+umbral = resultados[elegido]["umbral_optimo"]
+print("Modelo elegido:", elegido, "· umbral:", umbral)
+
+# Importancias globales
+if elegido == "regresion_logistica":
+    coef = modelo.named_steps["modelo"].coef_[0]
+    importancias = dict(zip(FEATURES, np.round(coef, 4).tolist()))
+    tipo_importancia = "coeficiente estandarizado (signo = dirección del efecto)"
+else:
+    importancias = dict(zip(FEATURES, np.round(modelo.feature_importances_, 4).tolist()))
+    tipo_importancia = "importancia por reducción de impureza (sin signo)"
+
+# Valores de referencia para explicar y rangos para validar entradas (sobre datos de entrenamiento, escala original)
+crudo = tr[FEATURES].astype("float64")
+referencia_mediana = crudo.median().round(4).to_dict()
+rangos = {f: {"min": 0.0, "max": round(float(crudo[f].max()), 4),
+              "p01": round(float(crudo[f].quantile(0.01)), 4), "p99": round(float(crudo[f].quantile(0.99)), 4)}
+          for f in FEATURES}
+
+# COMMAND ----------
+
+# MAGIC %md ## Exportación a ONNX y verificación contra scikit-learn
+
+# COMMAND ----------
+
+final = modelo.named_steps["modelo"] if isinstance(modelo, Pipeline) else modelo
+onx = convert_sklearn(
+    modelo,
+    initial_types=[("input", FloatTensorType([None, len(FEATURES)]))],
+    options={id(final): {"zipmap": False}},
+    target_opset={"": 15, "ai.onnx.ml": 3},
+)
+ruta_onnx = f"{SALIDA}/modelo.onnx"
+with open(ruta_onnx, "wb") as f:
+    f.write(onx.SerializeToString())
+
+sess = ort.InferenceSession(ruta_onnx, providers=["CPUExecutionProvider"])
+salidas = [o.name for o in sess.get_outputs()]
+p_onnx = sess.run(None, {"input": Xte})[salidas.index("probabilities")][:, 1]
+p_skl = modelo.predict_proba(Xte)[:, 1]
+dif = float(np.abs(p_onnx - p_skl).max())
+print(f"modelo.onnx: {os.path.getsize(ruta_onnx) / 1e6:.2f} MB · salidas={salidas} · dif. máx. ONNX vs sklearn={dif:.2e}")
+assert dif < 1e-4, "ONNX no reproduce a scikit-learn"
+
+# Casos de verificación para comprobar la inferencia en el navegador
+muestra = te.sample(5, random_state=1)
+casos = [{"mine_id": r["mine_id"], "periodo": r["periodo"],
+          "features": {f: float(r[f]) for f in FEATURES},
+          "probabilidad_sklearn": round(float(p), 6)}
+         for (_, r), p in zip(muestra.iterrows(), modelo.predict_proba(preparar(muestra))[:, 1])]
+
+# COMMAND ----------
+
+metricas = {
+    "modelo_elegido": elegido,
+    "umbral": umbral,
+    "criterio_eleccion": "menor costo esperado en soles en el periodo de validación, con el umbral que minimiza ese costo",
+    "features": FEATURES,
+    "features_log1p": FEATURES_LOG,
+    "onnx": {"input": "input", "output_probabilidades": "probabilities", "columna_positiva": 1},
+    "costos": {
+        "costo_inspeccion_soles": COSTO_INSPECCION, "costo_accidente_soles": COSTO_ACCIDENTE,
+        "eficacia_inspeccion": EFICACIA_INSPECCION,
+        "matriz": {"TP": C_TP, "FP": C_FP, "FN": C_FN, "TN": 0},
+    },
+    "split": split,
+    "modelos": resultados,
+    "referencias_prueba": referencias,
+    "curva_umbral_validacion": curvas,
+    "importancias": {"tipo": tipo_importancia, "valores": importancias},
+    "referencia_mediana": referencia_mediana,
+    "rangos": rangos,
+    "casos_verificacion": casos,
+    "diferencia_onnx_sklearn": dif,
+}
+with open(f"{SALIDA}/metricas.json", "w") as f:
+    json.dump(metricas, f, indent=2, ensure_ascii=False)
+
+print(json.dumps({k: metricas[k] for k in ["modelo_elegido", "umbral", "split", "referencias_prueba"]},
+                 indent=2, ensure_ascii=False))
+print(json.dumps({n: {k: r[k] for k in ["umbral_optimo", "prueba_umbral_0_5", "prueba_umbral_optimo"]}
+                  for n, r in resultados.items()}, indent=2, ensure_ascii=False))
