@@ -161,3 +161,7 @@ vite.config.ts.timestamp-*
 
 # Datos crudos de MSHA: van al volumen de Databricks, no al repo
 *.zip
+
+# Binarios WASM copiados en cada build
+public/duckdb/
+public/ort/
