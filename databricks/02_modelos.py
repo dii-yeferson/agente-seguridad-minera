@@ -120,9 +120,10 @@ def evaluar(y, p, umbral):
         "costo_por_mina_trimestre_soles": round(total / len(y), 2),
     }
 
-resultados, curvas = {}, {}
+resultados, curvas, probs = {}, {}, {}
 for nombre, m in modelos.items():
     pva, pte = m.predict_proba(Xva)[:, 1], m.predict_proba(Xte)[:, 1]
+    probs[nombre] = (pva, pte)
     curva = []
     for u in UMBRALES:
         pred = (pva >= u).astype(int)
@@ -162,6 +163,60 @@ for nombre, r in resultados.items():
           f"recall prueba={p['recall']}")
 for k, r in referencias.items():
     print(f"{k:<26} costo prueba=S/ {r['costo_total_soles']:,}  inspecciones={r['inspecciones']:,}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Sensibilidad a los supuestos de costo
+# MAGIC Los costos son **supuestos**, no datos. Se varía la razón costo accidente : costo inspección (10:1, 24:1, 50:1;
+# MAGIC el caso base S/ 120,000 : S/ 5,000 es 24:1) y la eficacia de la inspección (30%, 50%, 70%). Para cada combinación
+# MAGIC se recalcula el umbral óptimo en validación y se reporta el costo en prueba frente a las referencias de negocio.
+
+# COMMAND ----------
+
+def conteos_por_umbral(y, p):
+    pred = p[None, :] >= UMBRALES[:, None]
+    pos = (y == 1)[None, :]
+    return (pred & pos).sum(1), (pred & ~pos).sum(1), (~pred & pos).sum(1)
+
+def costos_supuesto(razon, eficacia):
+    c_acc = razon * COSTO_INSPECCION
+    return COSTO_INSPECCION + (1 - eficacia) * c_acc, COSTO_INSPECCION, c_acc   # TP, FP, FN
+
+def costo_pred(y, pred, ctp, cfp, cfn):
+    return float(((pred == 1) & (y == 1)).sum() * ctp + ((pred == 1) & (y == 0)).sum() * cfp
+                 + ((pred == 0) & (y == 1)).sum() * cfn)
+
+pred_regla = (te["accidentes_dp"].to_numpy() > 0).astype(int)
+sensibilidad = []
+for razon in [10, 24, 50]:
+    for eficacia in [0.3, 0.5, 0.7]:
+        ctp, cfp, cfn = costos_supuesto(razon, eficacia)
+        fila = {"razon": f"{razon}:1", "costo_accidente_soles": cfn, "eficacia": eficacia,
+                "caso_base": razon == 24 and eficacia == EFICACIA_INSPECCION,
+                "prueba_inspeccionar_todas_soles": round(costo_pred(yte, np.ones_like(yte), ctp, cfp, cfn)),
+                "prueba_regla_trimestre_anterior_soles": round(costo_pred(yte, pred_regla, ctp, cfp, cfn)),
+                "prueba_no_inspeccionar_soles": round(costo_pred(yte, np.zeros_like(yte), ctp, cfp, cfn))}
+        for nombre, (pva, pte) in probs.items():
+            tp, fp, fn = conteos_por_umbral(yva, pva)
+            i = int(np.argmin(tp * ctp + fp * cfp + fn * cfn))
+            u = float(UMBRALES[i])
+            pred = (pte >= u).astype(int)
+            fila[nombre] = {"umbral": u,
+                            "costo_validacion_soles": round(float(tp[i] * ctp + fp[i] * cfp + fn[i] * cfn)),
+                            "costo_prueba_soles": round(costo_pred(yte, pred, ctp, cfp, cfn)),
+                            "inspecciones_prueba": int(pred.sum()),
+                            "recall_prueba": round(float(recall_score(yte, pred, zero_division=0)), 4)}
+        fila["mejor_modelo_validacion"] = min(probs, key=lambda n: fila[n]["costo_validacion_soles"])
+        sensibilidad.append(fila)
+
+tabla_sens = pd.DataFrame([{
+    "razon": f["razon"], "eficacia": f["eficacia"],
+    "umbral_RL": f["regresion_logistica"]["umbral"], "costo_RL": f["regresion_logistica"]["costo_prueba_soles"],
+    "umbral_RF": f["random_forest"]["umbral"], "costo_RF": f["random_forest"]["costo_prueba_soles"],
+    "regla_actual": f["prueba_regla_trimestre_anterior_soles"], "todas": f["prueba_inspeccionar_todas_soles"],
+    "mejor": f["mejor_modelo_validacion"]} for f in sensibilidad])
+display(tabla_sens)
 
 # COMMAND ----------
 
@@ -240,6 +295,7 @@ metricas = {
     "modelos": resultados,
     "referencias_prueba": referencias,
     "curva_umbral_validacion": curvas,
+    "sensibilidad_costos": sensibilidad,
     "importancias": {"tipo": tipo_importancia, "valores": importancias},
     "referencia_mediana": referencia_mediana,
     "rangos": rangos,
@@ -251,5 +307,6 @@ with open(f"{SALIDA}/metricas.json", "w") as f:
 
 print(json.dumps({k: metricas[k] for k in ["modelo_elegido", "umbral", "split", "referencias_prueba"]},
                  indent=2, ensure_ascii=False))
+print(tabla_sens.to_string(index=False))
 print(json.dumps({n: {k: r[k] for k in ["umbral_optimo", "prueba_umbral_0_5", "prueba_umbral_optimo"]}
                   for n, r in resultados.items()}, indent=2, ensure_ascii=False))
