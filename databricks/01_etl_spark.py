@@ -324,6 +324,12 @@ for c in ["anio", "trimestre", "q_idx", "lesiones", "accidentes_dp", "accidentes
     gold_pd[c] = gold_pd[c].astype("int32")
 gold_pd["etiqueta"] = gold_pd["etiqueta"].astype("Int8")
 
+# toPandas() en Databricks Serverless deja metadatos de Spark (p. ej. PlanMetrics) en .attrs y pandas intenta
+# serializarlos como JSON al escribir el Parquet. Se limpian antes de escribir.
+gold_pd.attrs = {}
+for c in gold_pd.columns:
+    gold_pd[c].attrs = {}
+
 gold_pd.to_parquet(f"{SALIDA}/gold.parquet", index=False, compression="zstd")
 with open(f"{SALIDA}/conteos_etl.json", "w") as f:
     json.dump(conteos, f, indent=2, ensure_ascii=False)

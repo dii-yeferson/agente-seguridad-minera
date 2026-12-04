@@ -5,6 +5,11 @@
 # MAGIC - **Pregunta de negocio:** ¿qué minas tendrán un accidente con días perdidos el próximo trimestre?
 # MAGIC - **Modelos:** regresión logística (interpretable) vs. Random Forest (no lineal).
 # MAGIC - **Split temporal** (no aleatorio): entrenamiento ≤ 2021 · validación 2022–2023 (elige el umbral) · prueba ≥ 2024.
+# MAGIC - **Desbalance:** ~3% de positivos. Ambos modelos usan `class_weight="balanced"` y la exactitud NO se usa para
+# MAGIC   comparar (un modelo que nunca predice accidente tendría 97% de exactitud). Se comparan ROC-AUC, PR-AUC, recall y costo.
+# MAGIC - **Probabilidades:** el reponderado infla las probabilidades. Se corrigen al prior real del entrenamiento
+# MAGIC   (p = p_w·π / (p_w·π + (1−p_w)(1−π))), una transformación monótona: no cambia el ranking, y el umbral y el costo
+# MAGIC   esperado quedan en probabilidades interpretables. El navegador aplica la misma corrección.
 # MAGIC - **Métrica de negocio:** costo esperado en soles con una matriz de costos; el umbral se elige minimizándolo.
 # MAGIC - **Salida:** `modelo.onnx` + `metricas.json` en `/Volumes/workspace/default/msha_raw/salida/`.
 
@@ -59,6 +64,7 @@ FEATURES_LOG = FEATURES[:8]
 # COMMAND ----------
 
 gold = pd.read_parquet(f"{SALIDA}/gold.parquet")
+gold.attrs = {}   # por si el Parquet trae metadatos de pandas/Spark
 lab = gold[gold["etiqueta"].notna()].copy()
 lab["etiqueta"] = lab["etiqueta"].astype(int)
 
@@ -86,19 +92,29 @@ print(json.dumps(split, indent=2, ensure_ascii=False))
 modelos = {
     "regresion_logistica": Pipeline([
         ("escala", StandardScaler()),
-        ("modelo", LogisticRegression(max_iter=2000)),
+        ("modelo", LogisticRegression(max_iter=2000, class_weight="balanced")),
     ]),
     "random_forest": RandomForestClassifier(
-        n_estimators=100, max_depth=8, min_samples_leaf=50, n_jobs=-1, random_state=42,
+        n_estimators=100, max_depth=8, min_samples_leaf=50, class_weight="balanced", n_jobs=-1, random_state=42,
     ),
 }
 for nombre, m in modelos.items():
     m.fit(Xtr, ytr)
     print("entrenado:", nombre)
 
+PI = float(ytr.mean())   # prior real de positivos en entrenamiento
+
+def corregir(p_w):
+    """Lleva la probabilidad del modelo reponderado (prior efectivo 50%) al prior real π."""
+    return p_w * PI / (p_w * PI + (1 - p_w) * (1 - PI))
+
+def prob(m, X):
+    return corregir(m.predict_proba(X)[:, 1])
+
 # COMMAND ----------
 
-UMBRALES = np.round(np.arange(0.0, 1.0001, 0.01), 2)
+# Con ~3% de positivos el umbral óptimo cae en valores bajos: rejilla fina hasta 0.20 y de 0.01 después
+UMBRALES = np.unique(np.round(np.concatenate([np.arange(0.0, 0.2, 0.0025), np.arange(0.2, 1.0001, 0.01)]), 4))
 
 def costo(y, pred):
     tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
@@ -122,7 +138,7 @@ def evaluar(y, p, umbral):
 
 resultados, curvas, probs = {}, {}, {}
 for nombre, m in modelos.items():
-    pva, pte = m.predict_proba(Xva)[:, 1], m.predict_proba(Xte)[:, 1]
+    pva, pte = prob(m, Xva), prob(m, Xte)
     probs[nombre] = (pva, pte)
     curva = []
     for u in UMBRALES:
@@ -275,7 +291,7 @@ muestra = te.sample(5, random_state=1)
 casos = [{"mine_id": r["mine_id"], "periodo": r["periodo"],
           "features": {f: float(r[f]) for f in FEATURES},
           "probabilidad_sklearn": round(float(p), 6)}
-         for (_, r), p in zip(muestra.iterrows(), modelo.predict_proba(preparar(muestra))[:, 1])]
+         for (_, r), p in zip(muestra.iterrows(), prob(modelo, preparar(muestra)))]
 
 # COMMAND ----------
 
@@ -286,6 +302,10 @@ metricas = {
     "features": FEATURES,
     "features_log1p": FEATURES_LOG,
     "onnx": {"input": "input", "output_probabilidades": "probabilities", "columna_positiva": 1},
+    "correccion_prior": {
+        "pi_entrenamiento": PI,
+        "formula": "p = p_w*pi / (p_w*pi + (1-p_w)*(1-pi)), p_w = salida del ONNX (entrenado con class_weight=balanced)",
+    },
     "costos": {
         "costo_inspeccion_soles": COSTO_INSPECCION, "costo_accidente_soles": COSTO_ACCIDENTE,
         "eficacia_inspeccion": EFICACIA_INSPECCION,

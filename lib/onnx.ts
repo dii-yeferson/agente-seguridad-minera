@@ -47,6 +47,7 @@ export interface Metricas {
   features: string[];
   features_log1p: string[];
   onnx: { input: string; output_probabilidades: string; columna_positiva: number };
+  correccion_prior?: { pi_entrenamiento: number; formula: string };
   costos: {
     costo_inspeccion_soles: number;
     costo_accidente_soles: number;
@@ -134,7 +135,10 @@ export async function predecirLote(filas: Features[]): Promise<number[]> {
   );
   const salida = await s.run({ [m.onnx.input]: new ort.Tensor("float32", datos, [filas.length, k]) });
   const p = salida[m.onnx.output_probabilidades].data as Float32Array;
-  return filas.map((_, i) => p[i * 2 + m.onnx.columna_positiva]);
+  // El modelo se entrenó con class_weight="balanced": se corrige la probabilidad al prior real (igual que en 02_modelos.py)
+  const pi = m.correccion_prior?.pi_entrenamiento;
+  const corregir = (pw: number) => (pi === undefined ? pw : (pw * pi) / (pw * pi + (1 - pw) * (1 - pi)));
+  return filas.map((_, i) => corregir(p[i * 2 + m.onnx.columna_positiva]));
 }
 
 export async function predecirUno(f: Features): Promise<number> {
