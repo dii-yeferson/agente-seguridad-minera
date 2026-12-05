@@ -102,6 +102,8 @@ Formato: texto delimitado por `|`, con cabecera, codificación ISO‑8859‑1 y 
 
 ### 2.5 Trazabilidad de los conteos
 
+Detalle completo de cada paso, reglas de limpieza y diccionario de la tabla oro en `docs/datos.md`.
+
 [PENDIENTE: completar con `conteos_etl.json`]
 
 | Paso | Filas |
@@ -390,6 +392,7 @@ Para cada prueba se registra: consulta, herramientas llamadas con sus argumentos
 - **A.** Notebook de ETL: `databricks/01_etl_spark.py`
 - **B.** Notebook de modelos: `databricks/02_modelos.py`
 - **C.** Justificación de arquitectura: `docs/arquitectura.md`
+- **C2.** Origen y procesamiento de los datos: `docs/datos.md`
 - **D.** Pruebas del agente: `pruebas/`
 - **E.** Código del agente: `lib/agent.ts`, `lib/tools.ts`, `app/api/llm/route.ts`
 - **F.** [PENDIENTE: enlace a la aplicación desplegada en Vercel y al repositorio]
