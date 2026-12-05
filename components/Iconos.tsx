@@ -21,6 +21,9 @@ const RUTAS = {
   descargar: "M12 4v11m0 0-4-4m4 4 4-4M5 20h14",
   chat: "M5 5h14v10H9l-4 4V5Z",
   flecha: "M5 12h14m-5-5 5 5-5 5",
+  historial: "M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5m4-1v5l3 2",
+  nuevo: "M12 5v14M5 12h14",
+  borrar: "M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3",
 } as const;
 
 export type NombreIcono = keyof typeof RUTAS;

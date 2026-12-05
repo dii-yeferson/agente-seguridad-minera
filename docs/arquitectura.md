@@ -243,6 +243,7 @@ En capas, de la entrada a la decisión:
 | Modelo y métricas | Archivos estáticos de la aplicación | Solo importancias y medianas, a través de `explicar_factores`. |
 | Conversación | Navegador → `/api/llm` → proveedor del LLM | Sí. La ruta de servidor no la almacena. |
 | API key | Variable de entorno del servidor (`NVIDIA_API_KEY`) | No; nunca se expone al navegador. |
+| Historial del chat (conversaciones anteriores) | `localStorage` del navegador del supervisor; cada conversación se borra sola 24 h después de su último mensaje, o antes con el botón de eliminar. | Solo cuando se retoma esa conversación, como contexto del mismo diálogo. No se guarda en el servidor. |
 | Voz del dictado (botón de micrófono del chat) | Reconocimiento de voz del navegador (Web Speech API). En Chrome el audio se procesa en servidores de Google. | Solo el texto transcrito, como cualquier pregunta escrita. |
 
 **En el prototipo** los datos son públicos (MSHA, EE. UU.), por lo que enviar indicadores agregados a una API externa no expone información confidencial.
