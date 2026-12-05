@@ -1,0 +1,225 @@
+{
+  "prueba": "03_simulacion_escenario",
+  "pregunta": "¿Qué pasaría con el riesgo de la mina 1000082 si su tasa de lesiones de los últimos 12 trimestres bajara a la mitad?",
+  "url": "https://agente-seguridad-minera-git-claude-intelligent-a8b50e-yeferson3.vercel.app",
+  "fecha": "2026-12-05T01:20:21.585Z",
+  "trazas": [
+    {
+      "id": "27848f7e-0977-4d09-a06c-b807e97f3fe2",
+      "inicio": "2026-12-05T01:19:28.429Z",
+      "pregunta": "¿Qué pasaría con el riesgo de la mina 1000082 si su tasa de lesiones de los últimos 12 trimestres bajara a la mitad?",
+      "pasos": [
+        {
+          "tipo": "llm",
+          "ms": 21468,
+          "contenido": null,
+          "herramientas_solicitadas": [
+            {
+              "nombre": "consultar_datos",
+              "args": {
+                "sql": "SELECT mine_id, nombre_mina, periodo, tasa_lesiones_12t, tasa_lesiones_4t, tasa_lesiones, empleados_prom, horas_trabajadas, accidentes_dp_4t, tasa_dp_4t, dias_perdidos_4t, es_subterranea, es_carbon FROM gold WHERE mine_id = '1000082' ORDER BY q_idx DESC LIMIT 5",
+                "proposito": "Obtener el valor actual de tasa_lesiones_12t de la mina 1000082 para plantear el escenario hipotético de reducirla a la mitad"
+              }
+            }
+          ]
+        },
+        {
+          "tipo": "herramienta",
+          "nombre": "consultar_datos",
+          "args": {
+            "sql": "SELECT mine_id, nombre_mina, periodo, tasa_lesiones_12t, tasa_lesiones_4t, tasa_lesiones, empleados_prom, horas_trabajadas, accidentes_dp_4t, tasa_dp_4t, dias_perdidos_4t, es_subterranea, es_carbon FROM gold WHERE mine_id = '1000082' ORDER BY q_idx DESC LIMIT 5",
+            "proposito": "Obtener el valor actual de tasa_lesiones_12t de la mina 1000082 para plantear el escenario hipotético de reducirla a la mitad"
+          },
+          "ok": true,
+          "validaciones": [
+            "SQL de solo lectura, una sentencia, restringido a la tabla gold"
+          ],
+          "resultado": {
+            "total_filas": 5,
+            "filas": [
+              {
+                "mine_id": "1000082",
+                "nombre_mina": "Galena",
+                "periodo": "2026-T3",
+                "tasa_lesiones_12t": 6.611190319061279,
+                "tasa_lesiones_4t": 3.751333475112915,
+                "tasa_lesiones": 10.886487007141113,
+                "empleados_prom": 224,
+                "horas_trabajadas": 91857,
+                "accidentes_dp_4t": 1,
+                "tasa_dp_4t": 0.4689166843891144,
+                "dias_perdidos_4t": 15,
+                "es_subterranea": 1,
+                "es_carbon": 0
+              },
+              {
+                "mine_id": "1000082",
+                "nombre_mina": "Galena",
+                "periodo": "2026-T2",
+                "tasa_lesiones_12t": 6.032780647277832,
+                "tasa_lesiones_4t": 3.0178072452545166,
+                "tasa_lesiones": 1.8748008012771606,
+                "empleados_prom": 231,
+                "horas_trabajadas": 106678,
+                "accidentes_dp_4t": 1,
+                "tasa_dp_4t": 0.4311153292655945,
+                "dias_perdidos_4t": 15,
+                "es_subterranea": 1,
+                "es_carbon": 0
+              },
+              {
+                "mine_id": "1000082",
+                "nombre_mina": "Galena",
+                "periodo": "2026-T1",
+                "tasa_lesiones_12t": 6.150121688842773,
+                "tasa_lesiones_4t": 3.3932526111602783,
+                "tasa_lesiones": 0,
+                "empleados_prom": 243,
+                "horas_trabajadas": 121021,
+                "accidentes_dp_4t": 1,
+                "tasa_dp_4t": 0.4241565763950348,
+                "dias_perdidos_4t": 15,
+                "es_subterranea": 1,
+                "es_carbon": 0
+              },
+              {
+                "mine_id": "1000082",
+                "nombre_mina": "Galena",
+                "periodo": "2025-T4",
+                "tasa_lesiones_12t": 6.958003044128418,
+                "tasa_lesiones_4t": 6.6651530265808105,
+                "tasa_lesiones": 3.739750862121582,
+                "empleados_prom": 278,
+                "horas_trabajadas": 106959,
+                "accidentes_dp_4t": 2,
+                "tasa_dp_4t": 0.8331441283226013,
+                "dias_perdidos_4t": 57,
+                "es_subterranea": 1,
+                "es_carbon": 0
+              },
+              {
+                "mine_id": "1000082",
+                "nombre_mina": "Galena",
+                "periodo": "2025-T3",
+                "tasa_lesiones_12t": 7.110774040222168,
+                "tasa_lesiones_4t": 6.981490612030029,
+                "tasa_lesiones": 6.1893157958984375,
+                "empleados_prom": 245,
+                "horas_trabajadas": 129255,
+                "accidentes_dp_4t": 3,
+                "tasa_dp_4t": 1.2320277690887451,
+                "dias_perdidos_4t": 43,
+                "es_subterranea": 1,
+                "es_carbon": 0
+              }
+            ]
+          },
+          "ms": 21
+        },
+        {
+          "tipo": "llm",
+          "ms": 13902,
+          "contenido": null,
+          "herramientas_solicitadas": [
+            {
+              "nombre": "predecir",
+              "args": {
+                "mine_id": "1000082"
+              }
+            },
+            {
+              "nombre": "simular_escenario",
+              "args": {
+                "cambios": {
+                  "tasa_lesiones_12t": 3.3055951595306396
+                },
+                "mine_id": "1000082"
+              }
+            }
+          ]
+        },
+        {
+          "tipo": "herramienta",
+          "nombre": "predecir",
+          "args": {
+            "mine_id": "1000082"
+          },
+          "ok": true,
+          "validaciones": [
+            "mine_id 1000082 existe y está activa en 2026-T3"
+          ],
+          "resultado": {
+            "mine_id": "1000082",
+            "nombre_mina": "Galena",
+            "estado_eeuu": "ID",
+            "tipo_mina": "Underground",
+            "datos_hasta": "2026-T3",
+            "trimestre_predicho": "2026-T4",
+            "probabilidad": 0.462,
+            "umbral": 0.0775,
+            "clasificacion": "ALTO RIESGO: se recomienda inspeccionar",
+            "posicion_ranking": "100 de 11491",
+            "probabilidad_trimestre_anterior": 0.4594,
+            "variables": {
+              "horas_trabajadas": 91857,
+              "empleados_prom": 224,
+              "tasa_lesiones": 10.886487007141113,
+              "tasa_lesiones_4t": 3.751333475112915,
+              "tasa_lesiones_12t": 6.611190319061279,
+              "accidentes_dp_4t": 1,
+              "tasa_dp_4t": 0.4689166843891144,
+              "dias_perdidos_4t": 15,
+              "es_subterranea": 1,
+              "es_carbon": 0
+            }
+          },
+          "ms": 0
+        },
+        {
+          "tipo": "herramienta",
+          "nombre": "simular_escenario",
+          "args": {
+            "cambios": {
+              "tasa_lesiones_12t": 3.3055951595306396
+            },
+            "mine_id": "1000082"
+          },
+          "ok": true,
+          "validaciones": [
+            "mine_id 1000082 existe y está activa en 2026-T3",
+            "Variables y rangos físicamente posibles verificados"
+          ],
+          "resultado": {
+            "mine_id": "1000082",
+            "nombre_mina": "Galena",
+            "probabilidad_actual": 0.462,
+            "probabilidad_escenario": 0.3972,
+            "diferencia_pp": -6.48,
+            "clasificacion_actual": "ALTO RIESGO: se recomienda inspeccionar",
+            "clasificacion_escenario": "ALTO RIESGO: se recomienda inspeccionar",
+            "cambios_aplicados": {
+              "tasa_lesiones_12t": {
+                "antes": 6.611190319061279,
+                "despues": 3.31
+              }
+            },
+            "notas": []
+          },
+          "ms": 1
+        },
+        {
+          "tipo": "llm",
+          "ms": 16635,
+          "contenido": "**Mina Galena (1000082, Idaho, subterránea)** — escenario hipotético para 2026-T4:\n\n| Escenario | Probabilidad de accidente con días perdidos |\n|---|---|\n| **Actual** (tasa 12t = 6.61 por 200,000 h-h) | **46.2%** |\n| **Si la tasa 12t baja a la mitad** (3.31 por 200,000 h-h) | **39.7%** |\n\n**Resultado:** el riesgo bajaría **6.5 puntos porcentuales** (de 46.2% a 39.7%), pero la mina **seguiría en ALTO RIESGO** — muy por encima del umbral de decisión del 7.75%, así que la recomendación de inspeccionar no cambiaría.\n\nDato de contexto: la tasa 12t actual de Galena (6.61) ya está por debajo de su máximo reciente (7.11 en 2025-T3), pero su tasa del trimestre actual (10.89) es la más alta de los últimos trimestres, lo que pesa en el modelo.",
+          "herramientas_solicitadas": []
+        }
+      ],
+      "modelo_llm": "mistralai/mistral-large-4-1t-a52b",
+      "respuesta": "**Mina Galena (1000082, Idaho, subterránea)** — escenario hipotético para 2026-T4:\n\n| Escenario | Probabilidad de accidente con días perdidos |\n|---|---|\n| **Actual** (tasa 12t = 6.61 por 200,000 h-h) | **46.2%** |\n| **Si la tasa 12t baja a la mitad** (3.31 por 200,000 h-h) | **39.7%** |\n\n**Resultado:** el riesgo bajaría **6.5 puntos porcentuales** (de 46.2% a 39.7%), pero la mina **seguiría en ALTO RIESGO** — muy por encima del umbral de decisión del 7.75%, así que la recomendación de inspeccionar no cambiaría.\n\nDato de contexto: la tasa 12t actual de Galena (6.61) ya está por debajo de su máximo reciente (7.11 en 2025-T3), pero su tasa del trimestre actual (10.89) es la más alta de los últimos trimestres, lo que pesa en el modelo.",
+      "fin": "2026-12-05T01:20:20.458Z"
+    }
+  ],
+  "errores_consola": [
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+}

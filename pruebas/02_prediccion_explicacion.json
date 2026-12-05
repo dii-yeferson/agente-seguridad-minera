@@ -1,0 +1,193 @@
+{
+  "prueba": "02_prediccion_explicacion",
+  "pregunta": "¿Qué riesgo tiene la mina 4601437 el próximo trimestre y por qué?",
+  "url": "https://agente-seguridad-minera-git-claude-intelligent-a8b50e-yeferson3.vercel.app",
+  "fecha": "2026-12-05T01:19:22.756Z",
+  "trazas": [
+    {
+      "id": "be38a027-ed20-4dce-b095-9d0de4ac0314",
+      "inicio": "2026-12-05T01:18:48.007Z",
+      "pregunta": "¿Qué riesgo tiene la mina 4601437 el próximo trimestre y por qué?",
+      "pasos": [
+        {
+          "tipo": "llm",
+          "ms": 6256,
+          "contenido": null,
+          "herramientas_solicitadas": [
+            {
+              "nombre": "predecir",
+              "args": {
+                "mine_id": "4601437"
+              }
+            },
+            {
+              "nombre": "explicar_prediccion",
+              "args": {
+                "mine_id": "4601437"
+              }
+            }
+          ]
+        },
+        {
+          "tipo": "herramienta",
+          "nombre": "predecir",
+          "args": {
+            "mine_id": "4601437"
+          },
+          "ok": true,
+          "validaciones": [
+            "mine_id 4601437 existe y está activa en 2026-T3"
+          ],
+          "resultado": {
+            "mine_id": "4601437",
+            "nombre_mina": "MARSHALL COUNTY MINE",
+            "estado_eeuu": "WV",
+            "tipo_mina": "Underground",
+            "datos_hasta": "2026-T3",
+            "trimestre_predicho": "2026-T4",
+            "probabilidad": 0.9909,
+            "umbral": 0.0775,
+            "clasificacion": "ALTO RIESGO: se recomienda inspeccionar",
+            "posicion_ranking": "1 de 11491",
+            "probabilidad_trimestre_anterior": 0.9913,
+            "variables": {
+              "horas_trabajadas": 553426,
+              "empleados_prom": 853,
+              "tasa_lesiones": 14.094025611877441,
+              "tasa_lesiones_4t": 13.848543167114258,
+              "tasa_lesiones_12t": 13.557074546813965,
+              "accidentes_dp_4t": 111,
+              "tasa_dp_4t": 10.386406898498535,
+              "dias_perdidos_4t": 3568,
+              "es_subterranea": 1,
+              "es_carbon": 1
+            }
+          },
+          "ms": 1
+        },
+        {
+          "tipo": "herramienta",
+          "nombre": "explicar_prediccion",
+          "args": {
+            "mine_id": "4601437"
+          },
+          "ok": true,
+          "validaciones": [
+            "mine_id 4601437 existe y está activa en 2026-T3"
+          ],
+          "resultado": {
+            "mine_id": "4601437",
+            "nombre_mina": "MARSHALL COUNTY MINE",
+            "probabilidad": 0.9909,
+            "metodo": "efecto_pp = probabilidad real − probabilidad si esa variable tuviera el valor mediano del sector (en puntos porcentuales; positivo = sube el riesgo). contribucion_logodds = coeficiente de la regresión logística × (valor − mediana), ambos estandarizados: es la descomposición exacta y aditiva de la predicción frente a una mina mediana.",
+            "contribuciones": [
+              {
+                "variable": "accidentes_dp_4t",
+                "etiqueta": "Accidentes con días perdidos (4 trim.)",
+                "valor": 111,
+                "mediana_sector": 0,
+                "efecto_pp": 18.41,
+                "coeficiente": 0.2226,
+                "contribucion_logodds": 3.259
+              },
+              {
+                "variable": "horas_trabajadas",
+                "etiqueta": "Horas-hombre del trimestre",
+                "valor": 553426,
+                "mediana_sector": 2279,
+                "efecto_pp": 10.47,
+                "coeficiente": 1.0146,
+                "contribucion_logodds": 2.635
+              },
+              {
+                "variable": "empleados_prom",
+                "etiqueta": "Trabajadores promedio",
+                "valor": 853,
+                "mediana_sector": 5,
+                "efecto_pp": 6.06,
+                "coeficiente": 0.4499,
+                "contribucion_logodds": 2.096
+              },
+              {
+                "variable": "tasa_lesiones_12t",
+                "etiqueta": "Tasa de lesiones (últimos 12 trim.)",
+                "valor": 13.557074546813965,
+                "mediana_sector": 0,
+                "efecto_pp": 2.19,
+                "coeficiente": 0.3813,
+                "contribucion_logodds": 1.245
+              },
+              {
+                "variable": "es_carbon",
+                "etiqueta": "Mina de carbón",
+                "valor": 1,
+                "mediana_sector": 0,
+                "efecto_pp": 0.61,
+                "coeficiente": 0.1456,
+                "contribucion_logodds": 0.521
+              },
+              {
+                "variable": "es_subterranea",
+                "etiqueta": "Mina subterránea",
+                "valor": 1,
+                "mediana_sector": 0,
+                "efecto_pp": 0.32,
+                "coeficiente": 0.0585,
+                "contribucion_logodds": 0.303
+              },
+              {
+                "variable": "dias_perdidos_4t",
+                "etiqueta": "Días perdidos (4 trim.)",
+                "valor": 3568,
+                "mediana_sector": 0,
+                "efecto_pp": -0.31,
+                "coeficiente": -0.0593,
+                "contribucion_logodds": -0.414
+              },
+              {
+                "variable": "tasa_dp_4t",
+                "etiqueta": "Tasa de accidentes con días perdidos (4 trim.)",
+                "valor": 10.386406898498535,
+                "mediana_sector": 0,
+                "efecto_pp": 0.14,
+                "coeficiente": 0.0339,
+                "contribucion_logodds": 0.146
+              },
+              {
+                "variable": "tasa_lesiones",
+                "etiqueta": "Tasa de lesiones (trimestre)",
+                "valor": 14.094025611877441,
+                "mediana_sector": 0,
+                "efecto_pp": 0.12,
+                "coeficiente": 0.0302,
+                "contribucion_logodds": 0.122
+              },
+              {
+                "variable": "tasa_lesiones_4t",
+                "etiqueta": "Tasa de lesiones (últimos 4 trim.)",
+                "valor": 13.848543167114258,
+                "mediana_sector": 0,
+                "efecto_pp": -0.1,
+                "coeficiente": -0.0328,
+                "contribucion_logodds": -0.113
+              }
+            ]
+          },
+          "ms": 1
+        },
+        {
+          "tipo": "llm",
+          "ms": 27316,
+          "contenido": "**MARSHALL COUNTY MINE (4601437) — mina subterránea de carbón en West Virginia (WV)**\n\n**Riesgo para 2026-T4: 99.09%** de probabilidad de al menos un accidente con días perdidos. Está **#1 de 11,491 unidades activas** y supera ampliamente el umbral de decisión del 7.75% → **clasificación: ALTO RIESGO, se recomienda inspeccionar**.\n\n**¿Por qué el modelo la marca así?** Los principales factores que elevan el riesgo (frente a una mina mediana del sector):\n\n1. **111 accidentes con días perdidos en los últimos 4 trimestres** (la mediana del sector es 0) → aporta +18.4 puntos porcentuales al riesgo. Es, con diferencia, el factor dominante.\n2. **Tamaño de la operación**: 553,426 horas-hombre y 853 trabajadores promedio en el trimestre (medianas del sector: 2,279 horas y 5 empleados) → +10.5 y +6.1 pp respectivamente. Una mina grande expone a más personas.\n3. **Historial de lesiones sostenido**: tasa de 13.56 por 200,000 horas-hombre en los últimos 12 trimestres (14.09 en el último trimestre) → +2.2 pp.\n4. **Ser mina de carbón subterránea** añade +0.9 pp combinado.\n\nEn resumen: no es una mina con un mal trimestre aislado, sino una operación grande de carbón subterráneo con una accidentabilidad grave y persistente (111 accidentes con días perdidos y 3,568 días perdidos en 4 trimestres, tasa DP de 10.39 por 200,000 horas-hombre). Eso explica la probabilidad cercana al 99%.\n\n¿Quiere que la incluya en un plan de inspección priorizado para 2026-T4?",
+          "herramientas_solicitadas": []
+        }
+      ],
+      "modelo_llm": "mistralai/mistral-large-4-1t-a52b",
+      "respuesta": "**MARSHALL COUNTY MINE (4601437) — mina subterránea de carbón en West Virginia (WV)**\n\n**Riesgo para 2026-T4: 99.09%** de probabilidad de al menos un accidente con días perdidos. Está **#1 de 11,491 unidades activas** y supera ampliamente el umbral de decisión del 7.75% → **clasificación: ALTO RIESGO, se recomienda inspeccionar**.\n\n**¿Por qué el modelo la marca así?** Los principales factores que elevan el riesgo (frente a una mina mediana del sector):\n\n1. **111 accidentes con días perdidos en los últimos 4 trimestres** (la mediana del sector es 0) → aporta +18.4 puntos porcentuales al riesgo. Es, con diferencia, el factor dominante.\n2. **Tamaño de la operación**: 553,426 horas-hombre y 853 trabajadores promedio en el trimestre (medianas del sector: 2,279 horas y 5 empleados) → +10.5 y +6.1 pp respectivamente. Una mina grande expone a más personas.\n3. **Historial de lesiones sostenido**: tasa de 13.56 por 200,000 horas-hombre en los últimos 12 trimestres (14.09 en el último trimestre) → +2.2 pp.\n4. **Ser mina de carbón subterránea** añade +0.9 pp combinado.\n\nEn resumen: no es una mina con un mal trimestre aislado, sino una operación grande de carbón subterráneo con una accidentabilidad grave y persistente (111 accidentes con días perdidos y 3,568 días perdidos en 4 trimestres, tasa DP de 10.39 por 200,000 horas-hombre). Eso explica la probabilidad cercana al 99%.\n\n¿Quiere que la incluya en un plan de inspección priorizado para 2026-T4?",
+      "fin": "2026-12-05T01:19:21.582Z"
+    }
+  ],
+  "errores_consola": [
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+}
