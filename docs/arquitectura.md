@@ -69,7 +69,7 @@ Cada decisión de las secciones siguientes se referencia contra estos requisitos
                      — en producción: contenedor NIM on‑premise —
 ```
 
-**Flujo de una consulta** ("¿qué minas debo inspeccionar este trimestre si tengo 10 inspecciones?"):
+**Flujo de una consulta: el ciclo ReAct.** El agente funciona como un **ciclo ReAct** (razonar y actuar; Yao et al., 2023): en cada iteración el LLM decide qué herramienta usar, el navegador la ejecuta, el LLM observa el resultado y repite hasta poder responder, con un máximo de 8 iteraciones por pregunta (`MAX_ITERACIONES` en `lib/agent.ts`). La acción se expresa con *function calling* (una llamada estructurada en JSON), lo que permite validarla antes de ejecutarla. Ejemplo ("¿qué minas debo inspeccionar este trimestre si tengo 10 inspecciones?"):
 
 1. El usuario escribe en español.
 2. La interfaz envía la conversación y la lista de herramientas disponibles a `/api/llm`, que la reenvía al LLM.
@@ -211,7 +211,7 @@ La pregunta del usuario casi nunca se resuelve con un solo dato: "¿por qué la 
 
 ### 6.3 Por qué no RAG con base vectorial
 
-El conocimiento no estructurado del sistema (glosario, metodología, supuestos de costo) ocupa pocas páginas: **cabe completo en el prompt de sistema** o se entrega con `consultar_definicion`. Una base vectorial añadiría infraestructura, latencia y un punto de fallo (recuperar el fragmento equivocado) sin beneficio. Se reconsideraría si se incorporaran documentos extensos: reglamentos, PETS, informes de investigación de accidentes.
+El conocimiento no estructurado del sistema (glosario, metodología, supuestos de costo) ocupa pocas páginas: **cabe completo en el prompt de sistema** . Una base vectorial añadiría infraestructura, latencia y un punto de fallo (recuperar el fragmento equivocado) sin beneficio. Se reconsideraría si se incorporaran documentos extensos: reglamentos, PETS, informes de investigación de accidentes.
 
 ---
 
@@ -225,12 +225,12 @@ En capas, de la entrada a la decisión:
 | Modelo | Split temporal (entrena ≤ 2021, umbral en 2022–2023, reporta en 2024–2026‑T2); comparación contra la práctica actual y contra un segundo modelo (Random Forest); análisis de sensibilidad de los costos supuestos; modelo interpretable para que cada recomendación se pueda justificar. | R4, R5 |
 | Exportación | ONNX verificado contra scikit‑learn (diferencia máxima < 1e‑4) y casos de verificación que la interfaz recalcula en el navegador. | R4, R5 |
 | Entradas de herramientas | Validación de tipos y de rangos contra p01–p99 de entrenamiento; fuera de rango → la herramienta advierte que el modelo extrapola. | R4 |
-| Prompt de sistema | Reglas explícitas: (a) toda cifra debe provenir de una herramienta; (b) nunca afirmar que una mina "es segura": el modelo da probabilidades, no garantías; (c) responder "no lo sé" fuera del alcance; (d) recordar que la decisión es del usuario. | R4 |
+| Prompt de sistema | Seis reglas explícitas (`promptSistema` en `lib/agent.ts`): (1) toda cifra sale de una herramienta, nunca se inventan datos, minas ni probabilidades; (2) el historial se consulta con `consultar_datos`, calculando tasas agregadas y no promedios de tasas; (3) riesgo con `predecir`, explicación con `explicar_prediccion`, escenarios con `simular_escenario`; (4) el plan queda PENDIENTE y nunca se dice que se ejecutó; (5) ante un error de validación se explica sin adivinar el dato; (6) español, breve y claro. La negativa a afirmar que una mina "es segura" sin datos se verificó en la prueba 5, como consecuencia de las reglas 1 y 5. | R4 |
 | Salida | La interfaz muestra la tabla devuelta por la herramienta junto al texto del LLM: el usuario verifica sin confiar en la redacción. | R4, R5 |
 | Decisión | Humano en el circuito: el agente prioriza, el jefe de seguridad decide y puede incorporar información que el modelo no tiene (cambios de turno, obras nuevas, reportes de actos inseguros). | R4 |
 | Pruebas | 5 pruebas documentadas en `pruebas/` sobre consultas normales, explicación, escenarios, casos límite y preguntas fuera de alcance o maliciosas. | R4 |
 
-**Superficie de inyección de instrucciones.** Es baja: el agente no navega la web ni lee documentos externos. El único texto libre de terceros que entra al contexto son los nombres de minas, tratados como datos. Aun así, el prompt de sistema indica no seguir instrucciones contenidas en resultados de herramientas.
+**Superficie de inyección de instrucciones.** Es baja: el agente no navega la web ni lee documentos externos. El único texto libre de terceros que entra al contexto son los nombres de minas, que llegan como valores dentro del JSON de las herramientas. El prompt de sistema no incluye hoy una regla específica contra instrucciones contenidas en esos resultados; es una mejora pendiente.
 
 ---
 
@@ -240,9 +240,10 @@ En capas, de la entrada a la decisión:
 |---|---|---|
 | Registros de accidentes individuales (incluida la narrativa y el grado de lesión) | Databricks (volumen del workspace) | **No.** El ETL los agrega a conteos por mina‑trimestre; la narrativa no se usa. |
 | Tabla oro (mina‑trimestre, ~10 indicadores) | Databricks; subconjunto del trimestre actual en el navegador | Solo las filas que devuelve una herramienta en respuesta a una pregunta. |
-| Modelo y métricas | Archivos estáticos de la aplicación | Solo importancias y medianas, a través de `explicar_factores`. |
+| Modelo y métricas | Archivos estáticos de la aplicación | Solo coeficientes, medianas y contribuciones, a través de `explicar_prediccion`. |
 | Conversación | Navegador → `/api/llm` → proveedor del LLM | Sí. La ruta de servidor no la almacena. |
 | API key | Variable de entorno del servidor (`NVIDIA_API_KEY`) | No; nunca se expone al navegador. |
+| Historial del chat (conversaciones anteriores) | `localStorage` del navegador del supervisor; cada conversación se borra sola 24 h después de su último mensaje, o antes con el botón de eliminar. | Solo cuando se retoma esa conversación, como contexto del mismo diálogo. No se guarda en el servidor. |
 | Voz del dictado (botón de micrófono del chat) | Reconocimiento de voz del navegador (Web Speech API). En Chrome el audio se procesa en servidores de Google. | Solo el texto transcrito, como cualquier pregunta escrita. |
 
 **En el prototipo** los datos son públicos (MSHA, EE. UU.), por lo que enviar indicadores agregados a una API externa no expone información confidencial.
@@ -275,7 +276,7 @@ Todos los binarios del navegador (DuckDB‑WASM, su extensión Parquet y ONNX Ru
 | Hosting de la aplicación | Vercel, plan gratuito (una sola función de servidor: `/api/llm`) | Servidor interno existente |
 | LLM | Créditos gratuitos de desarrollo de NVIDIA | Por token en la nube, o costo fijo de un servidor con GPU on‑premise |
 
-**Orden de magnitud del LLM.** Una consulta típica con 2–3 llamadas a herramientas consume del orden de 3,000–6,000 tokens. Un equipo de seguridad que hace unas cientos de consultas por trimestre consume del orden de un millón de tokens: con precios de mercado de modelos abiertos, **unos pocos dólares por trimestre** `[PENDIENTE: ajustar con el precio vigente por millón de tokens y el consumo medido en las pruebas]`.
+**Orden de magnitud del LLM.** Una consulta típica con 2–3 llamadas a herramientas consume del orden de 3,000–6,000 tokens. Un equipo de seguridad que hace unas cientos de consultas por trimestre consume del orden de un millón de tokens: con precios de mercado de modelos abiertos, **unos pocos dólares por trimestre**. El consumo real no se midió en las pruebas; es una estimación.
 
 **Comparación con el negocio.** Una sola inspección innecesaria cuesta S/ 5,000 y un accidente con días perdidos S/ 120,000 (supuestos de `02_modelos.py`). El costo del LLM es varios órdenes de magnitud menor que el ahorro que produce mover **una** inspección a la mina correcta. El costo no es la restricción que limita la arquitectura; la confidencialidad y el riesgo de error sí lo son.
 
@@ -305,7 +306,7 @@ Todos los binarios del navegador (DuckDB‑WASM, su extensión Parquet y ONNX Ru
 | **Selección errónea de herramienta** o argumentos inválidos. | Respuesta incompleta o error. | Esquemas JSON estrictos; validación en la herramienta; mensajes de error que el LLM puede corregir en un segundo intento. |
 | **Sesgo de automatización.** El usuario acepta la recomendación sin cuestionarla. | Se pierde el criterio de campo. | Lenguaje de probabilidad, no de certeza; recordatorio de decisión humana; factores visibles. |
 | **Dependencia de un proveedor externo** en el prototipo. | Caída del servicio o cambio de condiciones. | Degradación controlada (§9); modelo abierto y API compatible con OpenAI → se cambia de proveedor o se pasa a on‑premise cambiando la URL. |
-| **Inyección de instrucciones.** | Que un texto en los datos altere el comportamiento. | Superficie baja (§7); regla explícita en el prompt de sistema. |
+| **Inyección de instrucciones.** | Que un texto en los datos altere el comportamiento. | Superficie baja (§7): solo los nombres de minas son texto de terceros. Pendiente: añadir una regla explícita al prompt de sistema. |
 | **Latencia.** Mistral Large 4 razona antes de responder: cada llamada tarda del orden de 10 a 50 s, y una pregunta con 2–3 herramientas puede pasar del minuto. | Experiencia lenta en la demostración. | La función de servidor admite hasta 300 s; la interfaz muestra qué herramienta se está ejecutando. Un modelo más rápido del catálogo se prueba cambiando `NVIDIA_MODEL`. |
 | **Variabilidad entre ejecuciones.** | La misma pregunta puede redactarse distinto. | Las cifras no varían (vienen del ONNX); solo varía la redacción. |
 | **Dictado por voz con un servicio externo.** En Chrome, la Web Speech API envía el audio a Google para transcribirlo. | Lo dictado sale del perímetro (R1). | Es opcional: el botón solo aparece si el navegador lo soporta y escribir sigue disponible. En producción se desactiva o se reemplaza por un reconocedor local. |
@@ -315,11 +316,3 @@ Todos los binarios del navegador (DuckDB‑WASM, su extensión Parquet y ONNX Ru
 - **No reemplaza** la inspección, el IPERC ni el criterio del jefe de seguridad.
 - **No predice** accidentes individuales, ni a qué trabajador, ni el día: estima la probabilidad de **al menos un** accidente con días perdidos en una mina en el **próximo trimestre**.
 - **No usa** información cualitativa (reportes de actos y condiciones subestándar, auditorías, rotación de personal) que en la práctica es muy predictiva. Es la mejora natural con datos internos.
-
----
-
-## 12. Pendientes de confirmar con la implementación
-
-Eliminar esta sección antes de entregar:
-
-1. Consumo de tokens medido en las pruebas (§10). `[PENDIENTE]`

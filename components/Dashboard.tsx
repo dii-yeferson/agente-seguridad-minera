@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { turnoAgente, type EventoAgente, type Mensaje, type Traza } from "@/lib/agent";
 import { cargarContexto, historiaMina, type Contexto, type PuntoMina } from "@/lib/datos";
+import { cargarConversaciones, DURACION_MS, guardarConversaciones, purgarVencidas, type Conversacion } from "@/lib/historialChat";
 import { NOMBRES_MODELO } from "@/lib/onnx";
 import { explicar, type Contribucion, type Plan } from "@/lib/tools";
 import AgentChat, { type ItemChat } from "./AgentChat";
@@ -72,6 +73,12 @@ export default function Dashboard() {
   const [rankingPlegado, setRankingPlegado] = useState(false);
   const [filtroRanking, setFiltroRanking] = useState<{ n: number; f: FiltroRanking }>({ n: 0, f: {} });
   const historial = useRef<Mensaje[]>([]);
+  // Historial del chat: la conversación actual se arma desde `items`; las demás vienen de localStorage (24 h).
+  // El id se asigna con la primera pregunta (Date.now no puede usarse al prerenderizar).
+  const [conversacionId, setConversacionId] = useState("");
+  const [creada, setCreada] = useState<string | null>(null);
+  const [actualizada, setActualizada] = useState<string | null>(null);
+  const [otras, setOtras] = useState<Conversacion[]>(cargarConversaciones);
 
   useEffect(() => {
     cargarContexto(setPaso)
@@ -120,6 +127,81 @@ export default function Dashboard() {
     };
   }, [ctx, mina]);
 
+  const actual = useMemo<Conversacion | null>(() => {
+    if (items.length === 0 || !actualizada) return null;
+    const ids = new Set(items.flatMap((x) => ("trazaId" in x ? [x.trazaId] : [])));
+    const primera = items.find((x) => x.tipo === "usuario");
+    return {
+      id: conversacionId,
+      titulo: (primera?.texto ?? "Conversación").slice(0, 90),
+      creada: creada ?? actualizada,
+      actualizada,
+      items,
+      historial: [],
+      trazas: trazas.filter((x) => ids.has(x.id)),
+    };
+  }, [items, trazas, conversacionId, creada, actualizada]);
+  const conversaciones = useMemo(() => (actual ? [actual, ...otras] : otras), [actual, otras]);
+
+  // Persistir al terminar cada turno (no mientras el agente trabaja).
+  useEffect(() => {
+    if (ocupado) return;
+    guardarConversaciones(actual ? [{ ...actual, historial: historial.current }, ...otras] : otras);
+  }, [actual, otras, ocupado]);
+
+  const empezarDeCero = () => {
+    setItems([]);
+    historial.current = [];
+    setConversacionId("");
+    setCreada(null);
+    setActualizada(null);
+  };
+
+  // Borrado automático: revisa cada minuto qué conversaciones pasaron las 24 h.
+  useEffect(() => {
+    const t = setInterval(() => {
+      setOtras((xs) => {
+        const vivas = purgarVencidas(xs);
+        return vivas.length === xs.length ? xs : vivas;
+      });
+      if (!ocupado && actualizada && Date.now() - new Date(actualizada).getTime() >= DURACION_MS) {
+        setItems([]);
+        historial.current = [];
+        setConversacionId("");
+        setCreada(null);
+        setActualizada(null);
+      }
+    }, 60_000);
+    return () => clearInterval(t);
+  }, [actualizada, ocupado]);
+
+  /** Guarda la conversación actual entre las demás antes de cambiar a otra. */
+  const archivarActual = (resto: Conversacion[]) => (actual ? [{ ...actual, historial: historial.current }, ...resto] : resto);
+
+  const nuevaConversacion = () => {
+    if (ocupado || items.length === 0) return;
+    setOtras((xs) => archivarActual(xs));
+    empezarDeCero();
+  };
+
+  const abrirConversacion = (id: string) => {
+    const c = otras.find((x) => x.id === id);
+    if (!c || ocupado) return;
+    setOtras(archivarActual(otras.filter((x) => x.id !== id)));
+    setItems(c.items);
+    historial.current = c.historial;
+    setConversacionId(c.id);
+    setCreada(c.creada);
+    setActualizada(c.actualizada);
+    setTrazas((ts) => [...ts, ...c.trazas.filter((n) => !ts.some((x) => x.id === n.id))]);
+  };
+
+  const eliminarConversacion = (id: string) => {
+    if (ocupado) return;
+    if (id === conversacionId) empezarDeCero();
+    else setOtras((xs) => xs.filter((x) => x.id !== id));
+  };
+
   const guardarAuditoria = (lista: EntradaAuditoria[]) => {
     setAuditoria(lista);
     localStorage.setItem(CLAVE_AUDITORIA, JSON.stringify(lista));
@@ -130,6 +212,8 @@ export default function Dashboard() {
       if (!ctx) return;
       if (visible) setItems((xs) => [...xs, visible]);
       setOcupado(true);
+      setCreada((c) => c ?? new Date().toISOString());
+      setConversacionId((c) => c || nuevoId());
       const onEvento = (e: EventoAgente) => {
         if (e.tipo === "mina") {
           if (ctx.porId.has(e.mine_id)) setSeleccion(e.mine_id);
@@ -157,6 +241,7 @@ export default function Dashboard() {
       }
       if (r.respuesta) setItems((xs) => [...xs, { id: nuevoId(), tipo: "agente", texto: r.respuesta!, trazaId: r.traza.id }]);
       if (r.plan) setItems((xs) => [...xs, { id: nuevoId(), tipo: "plan", plan: r.plan!, trazaId: r.traza.id }]);
+      setActualizada(new Date().toISOString());
       setOcupado(false);
     },
     [ctx],
@@ -262,6 +347,11 @@ export default function Dashboard() {
       onDescargarTodo={descargarTodo}
       onVerMina={irMina}
       onOcultar={modo === "panel" ? () => setAgenteVisible(false) : undefined}
+      conversaciones={conversaciones}
+      conversacionActual={conversacionId}
+      onNueva={nuevaConversacion}
+      onAbrir={abrirConversacion}
+      onEliminar={eliminarConversacion}
     />
   );
 
