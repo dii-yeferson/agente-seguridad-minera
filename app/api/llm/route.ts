@@ -1,9 +1,10 @@
 // Única función de servidor: reenvía la conversación al endpoint de NVIDIA (compatible con OpenAI)
 // e inyecta la API key, que nunca llega al navegador.
-export const maxDuration = 60;
+// El modelo razona antes de responder: una llamada puede tardar cerca de un minuto.
+export const maxDuration = 300;
 
 const ENDPOINT = "https://integrate.api.nvidia.com/v1/chat/completions";
-const MODELO = process.env.NVIDIA_MODEL || "moonshotai/kimi-k2-instruct";
+const MODELO = process.env.NVIDIA_MODEL?.trim() || "mistralai/mistral-large-4-1t-a52b";
 const MAX_CUERPO = 400_000;
 
 export async function POST(req: Request) {
@@ -33,14 +34,14 @@ export async function POST(req: Request) {
         tools: Array.isArray(cuerpo.tools) ? cuerpo.tools : undefined,
         tool_choice: Array.isArray(cuerpo.tools) ? "auto" : undefined,
         temperature: 0.2,
-        max_tokens: 1500,
+        max_tokens: 4096,
         stream: false,
       }),
-      signal: AbortSignal.timeout(55_000),
+      signal: AbortSignal.timeout(290_000),
     });
     if (!r.ok) {
       const detalle = (await r.text()).slice(0, 300);
-      return Response.json({ error: `NVIDIA respondió ${r.status}: ${detalle}` }, { status: 502 });
+      return Response.json({ error: `NVIDIA respondió ${r.status} (modelo ${MODELO}): ${detalle}` }, { status: 502 });
     }
     const datos = await r.json();
     return Response.json({ model: datos.model ?? MODELO, choices: datos.choices, usage: datos.usage });

@@ -340,7 +340,7 @@ La justificación completa está en `docs/arquitectura.md`. Síntesis:
 | Modelo en producción | ONNX + ONNX Runtime Web | Predicción determinista en el navegador |
 | Aplicación | Next.js | Interfaz conversacional y vistas tabulares |
 | Herramientas del agente | TypeScript | Buscar mina, predecir, explicar factores, priorizar, simular escenario, consultar definiciones |
-| LLM | Modelo de pesos abiertos vía API de NVIDIA (NIM) — `moonshotai/kimi-k2-instruct` | Interpreta la pregunta, llama herramientas, redacta la respuesta |
+| LLM | Modelo de pesos abiertos vía API de NVIDIA (NIM) — `mistralai/mistral-large-4-1t-a52b` (Mistral Large 4) | Interpreta la pregunta, llama herramientas, redacta la respuesta |
 | Ruta de servidor | `/api/llm` | Guarda la API key; no almacena datos |
 
 ### 4.2 Principio de diseño
