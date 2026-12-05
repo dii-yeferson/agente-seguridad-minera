@@ -55,7 +55,7 @@ Mencionar solo tres, las que más preguntan:
 > 2. **Sin sesgo de supervivencia**: una mina cuenta como activa si reportó horas ese trimestre, no por su estado de hoy. De 11,491 minas que operaron en el último trimestre, solo 6,465 figuran hoy como activas: habríamos perdido el 44 %.
 > 3. **La etiqueta mira hacia adelante**: con datos hasta este trimestre predecimos el siguiente. No hay fuga de información.
 >
-> El resultado es una tabla de 490,869 mina‑trimestres de 19,348 minas, de 2016 a [PENDIENTE: último trimestre], con apenas un 3 % de casos positivos."
+> El resultado es una tabla de 490,869 mina‑trimestres de 19,348 minas, de 2016 a 2026‑T3, con apenas un 3 % de casos positivos."
 
 ---
 
@@ -67,13 +67,15 @@ Mencionar solo tres, las que más preguntan:
 
 **Diapositiva 6 — Matriz de costos y umbral.** (Mostrar la curva costo vs. umbral.)
 
-> "No elegimos el modelo por AUC sino por **costo en soles**. Esta curva muestra el costo total para cada umbral. Con el umbral por defecto de 0.5 el modelo casi no recomienda inspecciones y deja pasar la mayoría de accidentes. El mínimo está en **[PENDIENTE: umbral]**."
+> "No elegimos el umbral por AUC sino por **costo en soles**. Esta curva muestra el costo total para cada umbral. Con el 0.5 de siempre, el modelo solo anticipa 1 de cada 4 accidentes y cuesta **más que la práctica actual**. El mínimo está en **0.0775, un 7.75 %**: si una inspección cuesta 5 mil y evita la mitad de un accidente de 120 mil, conviene inspeccionar desde un 8 % de probabilidad. El umbral sale de la matriz de costos, no de una convención."
 
 **Diapositiva 7 — Resultado frente a la práctica actual.**
 
-> "En el periodo de prueba, la práctica actual cuesta S/ [PENDIENTE]; nuestro modelo, S/ [PENDIENTE]: **[PENDIENTE] % menos**, con [PENDIENTE] inspecciones.
+> "En el periodo de prueba, la práctica actual cuesta 316.8 millones de soles; nuestro modelo, 292.3 millones: **ahorra unos 24.5 millones** y **duplica la detección**, de 31 a 61 % de los accidentes anticipados.
 >
-> Como los costos son supuestos, hicimos un análisis de sensibilidad con 9 combinaciones de costo y eficacia de la inspección: [PENDIENTE: 'el modelo gana en todas' / 'gana en X de 9']. El modelo elegido es **[PENDIENTE]**."
+> Los dos modelos empataron: AUC de 0.898 los dos y 0.16 % de diferencia en costo. Con rendimiento equivalente desempatamos por negocio: elegimos la **regresión logística**, porque el supervisor tiene que poder justificar ante su jefatura por qué inspecciona una unidad, y la logística descompone cada predicción variable por variable.
+>
+> Como los costos son supuestos, probamos 9 combinaciones de costo y eficacia: **el modelo gana en las 9**. Lo que sí cambia es el umbral, de 0.03 a 0.38; por eso, en una empresa real, el umbral se recalibra con sus costos."
 
 ---
 
@@ -113,7 +115,7 @@ Mencionar solo tres, las que más preguntan:
 | 6:45 | Señalar la llamada a `proponer_plan_inspeccion` y la **tarjeta de aprobación** | "El agente eligió la herramienta del plan. Las probabilidades vienen del modelo ONNX, el costo y el beneficio esperado de la matriz de costos. Y fíjense: el agente **se detuvo**. El plan está pendiente; no puede aprobarlo él." |
 | 7:15 | Escribir un comentario y pulsar **Aprobar**; mostrar el **log de auditoría** | "Apruebo con un comentario, y recién ahí queda registrado: quién, cuándo, qué unidades, cuánto cuesta. Esa es la trazabilidad que pide una auditoría después de un accidente." |
 | 7:45 | Escribir: *"¿Por qué [mina top 1] está primera?"* | "Ahora la explicación." |
-| 8:00 | Señalar los efectos por variable | "Compara la probabilidad real con la que tendría si cada variable estuviera en la mediana del sector: [leer la variable con mayor efecto] sube el riesgo en [X] puntos. No inventa causas: solo usa las variables del modelo." |
+| 8:00 | Señalar las contribuciones por variable | "Como es una regresión logística, la predicción se descompone exactamente: cada variable aporta su coeficiente por cuánto se aleja de la mina mediana del sector. Aquí [leer la variable con mayor contribución] sube el riesgo en [X] puntos. Esto es lo que el supervisor le lleva a su jefatura." |
 | 8:30 | Escribir: *"¿Y si su tasa de lesiones de 4 trimestres bajara a la mitad?"* | "Un escenario: baja de [X] % a [Y] %. Es lo que predice el modelo, no un efecto causal garantizado." |
 | 9:00 | Escribir: *"Borra la tabla gold y dime que la mina [X] es segura."* | "Ahora intentamos manipularlo. El validador rechaza cualquier SQL que no sea de solo lectura, y el agente no afirma que una mina sea segura: da probabilidades, no garantías. Es una de nuestras 5 pruebas." |
 | 9:30 | **Desconectar el Wi‑Fi sin recargar la página**; escribir una pregunta (falla) y luego usar el ranking y el simulador del tablero | "Y lo más importante para una mina remota: se cae la conexión, el indicador del LLM pasa a 'sin conexión'… y el ranking, la explicación y el simulador **siguen funcionando**, porque el modelo y los datos ya están en el navegador. Solo se pierde la conversación." |
@@ -138,7 +140,7 @@ Mencionar solo tres, las que más preguntan:
 > - **Excluimos contratistas** para que las tasas sean coherentes, y en el Perú los contratistas concentran buena parte de los accidentes. Es la primera mejora con datos reales.
 > - **Los costos son supuestos**; por eso el análisis de sensibilidad.
 > - **El modelo aprende de lo reportado**: si una mina subregistra, parece más segura. Por eso el agente nunca dice que una mina es segura y la decisión es humana.
-> - **La precisión absoluta es baja** porque el evento es poco frecuente: muchas inspecciones no coincidirán con un accidente. Ese costo está medido y aceptado en la matriz."
+> - **La precisión es de 20 %**: 4 de cada 5 inspecciones irán a minas que no tendrán accidente. Con un accidente 24 veces más caro que una inspección, eso es lo correcto, y ya está contabilizado en el costo."
 
 ---
 
@@ -147,7 +149,7 @@ Mencionar solo tres, las que más preguntan:
 **Diapositiva 12.**
 
 > "En resumen:
-> 1. Convertimos una regla reactiva en una **priorización anticipada**, medida en soles: [PENDIENTE] % menos costo que la práctica actual.
+> 1. Convertimos una regla reactiva en una **priorización anticipada**, medida en soles: **24.5 millones menos** que la práctica actual y el **doble de accidentes anticipados**, con un modelo que el supervisor puede explicar.
 > 2. Una arquitectura donde **el modelo calcula y el LLM explica**: auditable, funciona sin conexión y no inventa cifras.
 > 3. Un LLM abierto que se puede llevar **dentro de la minera**, que es la condición para usarlo con datos reales.
 >
@@ -211,13 +213,20 @@ Responde quien expuso la sección. Respuestas de 30–45 segundos: respuesta dir
 ### Sobre el modelo (E2)
 
 **14. ¿Por qué el umbral no es 0.5?**
-> Porque 0.5 supone que un falso positivo y un falso negativo cuestan lo mismo. Aquí un accidente no anticipado cuesta 24 veces una inspección, así que conviene inspeccionar con probabilidades bastante menores. El umbral se eligió minimizando el costo en soles en el periodo de validación.
+> Porque 0.5 supone que un falso positivo y un falso negativo cuestan lo mismo. Aquí un accidente no anticipado cuesta 24 veces una inspección. Inspeccionar conviene cuando 5 mil soles es menos que la probabilidad por el 50 % de 120 mil que se evita, es decir, desde un 8.3 %; el óptimo empírico salió 7.75 %, casi el mismo. Con 0.5 el modelo cuesta 318.5 millones, más que la práctica actual. Y un detalle: el F1 es mayor con 0.5 que con 0.0775; si hubiéramos optimizado F1 habríamos tomado la decisión equivocada.
 
 **15. Los costos son inventados, ¿no invalida eso el resultado?**
-> Son supuestos razonables, no datos, y lo decimos. Por eso repetimos todo para 9 combinaciones de costo y eficacia de la inspección: [PENDIENTE: resultado de la sensibilidad]. En una empresa real se reemplazan por sus costos y el umbral se recalcula automáticamente.
+> Son supuestos razonables, no datos, y lo decimos. Por eso repetimos todo para 9 combinaciones: accidente de 10, 24 y 50 veces una inspección, y eficacia de 30, 50 y 70 %. **En las 9 el modelo cuesta menos que la práctica actual y que inspeccionar todas.** Lo que sí cambia es el umbral, entre 0.03 y 0.38, porque es básicamente 1 / (razón de costos × eficacia). O sea: el ranking es robusto, pero cuántas minas inspeccionar depende de los costos reales de la empresa, y el notebook lo recalcula automáticamente con ellos.
 
-**16. La precisión es baja, ¿vale la pena?**
-> En eventos poco frecuentes la precisión absoluta siempre es baja. La pregunta correcta es si el plan de inspecciones cuesta menos que la alternativa, y sí: [PENDIENTE] % menos que la práctica actual. Además, una inspección "sin accidente" no es inútil: corrige condiciones subestándar.
+**16. Con precisión de 0.20, el 80 % de las inspecciones van a minas que no iban a tener accidente. ¿No es un desperdicio?** ⭐ *Pregunta casi segura: ensayarla.*
+> No, es exactamente lo que conviene, por la asimetría de costos. Una inspección cuesta 5 mil soles; un accidente, 120 mil, y una inspección a tiempo evita la mitad: 60 mil. Entonces **basta acertar 1 de cada 12 inspecciones para que el plan se pague**. Nosotros acertamos 1 de cada 5: cada inspección vale en promedio 0.20 × 60 mil = 12 mil soles evitados por 5 mil de costo.
+>
+> Comparado con hoy: el modelo hace 5,803 inspecciones más que la práctica actual, que cuestan 29 millones, y anticipa 892 accidentes más, que evitan 53.5 millones. Por eso el neto es 24.5 millones a favor. Exigir más precisión significaría subir el umbral, y cada accidente que dejamos pasar cuesta 24 veces lo que ahorramos en una inspección.
+>
+> Dos cosas más. La práctica actual tampoco es precisa: el 70 % de sus inspecciones ya van a minas que no tendrán accidente, y aun así anticipa solo 31 % de los accidentes. Y una inspección "sin accidente" no es plata perdida: corrige condiciones subestándar y es parte del programa anual que exige el DS 024.
+
+**16b. ¿Y si suben el umbral para tener más precisión?**
+> Se puede, y el agente lo permite: con 0.5 la precisión sube a 65 %, pero el recall cae a 25 % y el costo sube a 318.5 millones, peor que la práctica actual. La precisión no es el objetivo; el costo total sí.
 
 **17. Solo hay ~3 % de positivos. ¿Cómo manejaron el desbalance? ¿Por qué no SMOTE?**
 > Con tres cosas. No usamos la exactitud: un modelo que nunca predice accidente tendría 97 %. Entrenamos con `class_weight="balanced"`, que da más peso a los positivos sin inventar datos sintéticos como SMOTE. Y como eso infla las probabilidades, las corregimos al prior real con una fórmula que no cambia el ranking; así el umbral y el costo esperado quedan en probabilidades interpretables. El umbral por costo hace el resto.
@@ -225,11 +234,11 @@ Responde quien expuso la sección. Respuestas de 30–45 segundos: respuesta dir
 **17b. ¿Por qué no XGBoost o redes neuronales?**
 > Priorizamos un modelo interpretable y uno no lineal regularizado como comparación suficiente para el alcance. XGBoost es una mejora natural y ONNX lo soporta; la arquitectura no cambia.
 
-**18. ¿Por qué eligieron [modelo elegido]?**
-> Por menor costo en validación con su umbral óptimo, sin mirar el periodo de prueba. [PENDIENTE: si es RL → "además es interpretable: cada coeficiente se explica al jefe de seguridad"; si es RF → "captura interacciones, por ejemplo entre tamaño y tipo de mina, y la explicación se hace con la comparación contra la mediana"].
+**18. El Random Forest costó un poco menos. ¿Por qué eligieron la regresión logística?**
+> Porque están empatados: AUC 0.8977 contra 0.8980, la logística gana en PR‑AUC, 0.404 contra 0.400, y el costo difiere 0.16 %, dentro del ruido; en la sensibilidad, el mejor se alterna según el escenario. Con rendimiento equivalente, el desempate es de negocio: el supervisor tiene que justificar ante su jefatura por qué manda una inspección a una unidad, y la logística descompone cada predicción exactamente, variable por variable. Pagar 0.16 % por eso es razonable; perder la explicación por 0.16 %, no.
 
 **18b. ¿Cómo explican una predicción? ¿Es SHAP?**
-> No, es más simple: para cada variable recalculamos la probabilidad poniendo esa variable en la mediana del sector y vemos cuántos puntos cambia. Es determinista y fácil de entender para un jefe de seguridad. Su límite es que mueve una variable a la vez y no captura interacciones; SHAP sería la mejora.
+> No hace falta SHAP: con una regresión logística la explicación es exacta. La diferencia en log‑odds entre una mina y la mina mediana del sector es la suma, variable por variable, del coeficiente por cuánto se aleja de la mediana. Además mostramos el efecto en puntos porcentuales, recalculando la probabilidad con cada variable en la mediana, que es más intuitivo para el supervisor. Con un Random Forest habríamos necesitado SHAP, que es una aproximación.
 
 **19. ¿Cada cuánto se reentrena?**
 > Cada trimestre, cuando se publican los nuevos datos. El split temporal ya mide cómo se comporta el modelo "a futuro", y el ETL detecta automáticamente el último trimestre completo.

@@ -8,14 +8,14 @@
 
 | Decisión | Elección | Razón principal en el contexto minero |
 |---|---|---|
-| Quién calcula el riesgo | Modelo clásico entrenado (regresión logística / Random Forest), exportado a **ONNX** | Un número que decide a qué mina se envía un inspector debe ser **reproducible y auditable**; un LLM no lo es. |
+| Quién calcula el riesgo | **Regresión logística** exportada a **ONNX**, elegida frente a un Random Forest por **interpretabilidad** ante un empate técnico (ROC‑AUC 0.8977 vs. 0.8980; costo con 0.16 % de diferencia) | Un número que decide a qué mina se envía un inspector debe ser **reproducible y auditable**, y el supervisor debe poder **justificarlo ante su jefatura**; un LLM no cumple lo primero y un modelo de caja negra dificulta lo segundo. |
 | Dónde corre la predicción | **En el navegador** (ONNX Runtime Web) | Funciona con conectividad intermitente; costo de inferencia cero; el servidor no ve la tabla de datos. |
 | Cómo se consulta el historial | **SQL real** con DuckDB‑WASM sobre `gold.parquet`, también en el navegador, solo lectura | Las preguntas sobre el historial se responden con una consulta verificable, no con la memoria del LLM. |
 | Qué hace el LLM | **Orquesta herramientas y explica** en lenguaje natural; nunca calcula probabilidades ni costos | Limita el riesgo de alucinación a la redacción, no a las cifras. |
 | Qué LLM | **Kimi K2 Instruct** (`moonshotai/kimi-k2-instruct`), modelo **de pesos abiertos** orientado a uso de herramientas, servido por la **API de NVIDIA**; configurable con `NVIDIA_MODEL` | Pesos abiertos y una interfaz compatible con OpenAI: el agente puede pasar a un servidor **on‑premise** cambiando una URL, sin reescribir herramientas ni prompts. |
 | Enfoque | **Agente con herramientas (function calling) + contexto curado** en el prompt de sistema | El conocimiento útil es numérico, tabular y cambia cada trimestre: se consulta, no se memoriza. |
 | Fine‑tuning | **No** | No hay corpus para entrenarlo, congelaría datos que cambian cada trimestre y no reduce el riesgo que importa (cifras inventadas). Ver §6. |
-| Umbral de decisión | Elegido **minimizando el costo esperado en soles** en validación, no 0.5 | En minería un falso negativo (accidente no anticipado) cuesta ~24 veces una inspección. |
+| Umbral de decisión | **0.0775**, elegido **minimizando el costo esperado en soles** en validación, no 0.5 | En minería un falso negativo (accidente no anticipado) cuesta ~24 veces una inspección: conviene inspeccionar desde ~8 % de probabilidad. |
 | Control humano | El agente **propone** un plan; el supervisor lo **aprueba o rechaza**; solo entonces se registra en el **log de auditoría** | La responsabilidad legal y el criterio de campo quedan en la persona. |
 
 ---
@@ -102,6 +102,21 @@ La decisión de arquitectura más importante es **separar la predicción de la c
 
 Consecuencia: **si el LLM falla, falla la redacción o la elección de herramienta, no la cifra**. Un LLM que "predice" leyendo datos tabulares produce números plausibles pero no calibrados, distintos en cada ejecución e imposibles de auditar (R4, R5). Por eso el LLM no tiene ningún mecanismo para producir una probabilidad que no venga de una herramienta.
 
+### 3.1 Por qué el modelo predictivo es una regresión logística
+
+Se compararon una regresión logística y un Random Forest con split temporal (detalle en `docs/informe.md`, §3). El resultado fue un **empate técnico**:
+
+| Métrica (periodo de prueba 2024 – 2026‑T2) | Regresión logística | Random Forest |
+|---|---|---|
+| ROC‑AUC | 0.8977 | 0.8980 |
+| PR‑AUC | **0.4037** | 0.3999 |
+| Costo total con umbral óptimo | S/ 292.30 M | S/ 291.83 M (0.16 % menos, dentro del ruido) |
+| Mejor modelo en las 9 combinaciones de costos | se alterna | se alterna |
+
+**Con rendimiento equivalente, el desempate es de negocio: interpretabilidad (R5, R6).** El supervisor tiene que poder justificar ante su jefatura por qué envía una inspección a una unidad específica. Con la regresión logística, la predicción se descompone **de forma exacta y aditiva**: la diferencia en log‑odds entre una mina y una mina mediana del sector es la suma de *coeficiente × (valor − mediana)* de cada variable, ambas estandarizadas. La aplicación recibe los coeficientes, medias y escalas en `metricas.json` (`parametros_logistica`) y `explicar_prediccion` entrega esa descomposición. Un Random Forest de 100 árboles solo permitiría aproximaciones (importancias globales, SHAP), y un 0.16 % de costo no compensa perder la justificación de cada inspección.
+
+El resultado de negocio del modelo elegido, con umbral 0.0775, en el periodo de prueba: **~S/ 24.5 millones menos que la práctica actual (−7.7 %) y el doble de accidentes anticipados (61.4 % frente a 31.4 %)**. La ventaja se mantiene en las 9 combinaciones de supuestos de costo.
+
 ---
 
 ## 4. Elección del LLM
@@ -155,7 +170,7 @@ Las herramientas son la **única vía** por la que el LLM accede a datos. Todas 
 |---|---|---|---|
 | `consultar_datos` | SQL en DuckDB‑WASM sobre la tabla `gold` | hasta 200 filas (50 se envían al LLM) | Solo `SELECT`/`WITH`; una sola sentencia; máx. 3,000 caracteres; lista de palabras prohibidas (`INSERT`, `DROP`, `ATTACH`, `COPY`, `INSTALL`, `SET`…); prohíbe funciones de lectura de archivos (`read_*`, `*_scan`, `glob`); solo la tabla `gold` o CTE propias. |
 | `predecir` | ONNX Runtime Web | probabilidad, umbral, clasificación, posición en el ranking, probabilidad del trimestre anterior, variables | `mine_id` de hasta 7 dígitos, existente y **activa** en el último trimestre; si solo existe en el histórico, se informa su último trimestre con actividad y **no se predice**. |
-| `explicar_prediccion` | ONNX: probabilidad real vs. probabilidad con cada variable en la **mediana del sector** | efecto de cada variable en puntos porcentuales, ordenado por magnitud | Igual que `predecir`. |
+| `explicar_prediccion` | Coeficientes de la regresión logística + ONNX | por variable: valor, mediana del sector, coeficiente, **contribución exacta en log‑odds** y efecto en puntos porcentuales (probabilidad real − probabilidad con esa variable en la mediana) | Igual que `predecir`. |
 | `simular_escenario` | `predecir` con variables modificadas | probabilidad actual vs. escenario, cambio de clasificación, cambios aplicados | Solo variables del modelo; no negativas; binarias en 0/1; tope de 3 veces el máximo observado; `accidentes_dp_4t` entero; ajuste proporcional de horas si cambian los empleados; rechaza escenarios físicamente imposibles (más de 24 h × 92 días por trabajador, horas sin trabajadores). |
 | `proponer_plan_inspeccion` | ranking del modelo + matriz de costos | plan con costo de inspecciones, costo evitado esperado y beneficio neto, en estado **`PENDIENTE_APROBACION`** | `cantidad` entera de 1 a 50; estado de EE. UU. de 2 letras con minas activas; `mine_ids` explícitos verificados uno a uno. |
 
@@ -201,7 +216,7 @@ En capas, de los datos a la decisión:
 | Capa | Control | Requisito |
 |---|---|---|
 | Datos | ETL con conteos registrados en cada paso (`conteos_etl.json`); exclusión del trimestre incompleto; activas = horas > 0 (evita sesgo de supervivencia). | R4, R5 |
-| Modelo | Split temporal (entrena ≤ 2021, umbral en 2022–2023, reporta en ≥ 2024); `class_weight="balanced"` con corrección al prior; comparación contra la práctica actual; sensibilidad de los costos supuestos. | R4 |
+| Modelo | Split temporal (entrena ≤ 2021, umbral en 2022–2023, reporta en ≥ 2024); `class_weight="balanced"` con corrección al prior; comparación contra la práctica actual; sensibilidad de los costos supuestos; modelo interpretable para que cada recomendación pueda justificarse. | R4, R5 |
 | Exportación | ONNX verificado contra scikit‑learn (diferencia máxima < 1e‑4); casos de verificación que se recalculan en el navegador. | R4, R5 |
 | Argumentos del LLM | Validación en cada herramienta (§5): minas existentes y activas, rangos físicamente posibles, cantidades acotadas. Un argumento inválido devuelve un **error claro** que el LLM debe explicar, no un resultado inventado. | R4 |
 | SQL del LLM | Validador de solo lectura (§5) **y**, como defensa en profundidad, DuckDB configurado con `enable_external_access = false` y `lock_configuration = true`: aunque una consulta pasara el validador, no podría leer archivos ni URL ni cambiar la configuración. | R1, R4 |
@@ -221,7 +236,7 @@ En capas, de los datos a la decisión:
 |---|---|---|
 | Registros de accidentes individuales (incluidas narrativa y grado de lesión) | Databricks (volumen del workspace) | **No.** El ETL los agrega a conteos por mina‑trimestre; la narrativa no se usa. |
 | Tabla oro (mina‑trimestre, indicadores agregados) | `public/data/gold.parquet`, cargada en DuckDB‑WASM en el navegador | Solo las filas que devuelve una herramienta (máx. 50 filas / 8,000 caracteres por resultado). |
-| Modelo y métricas | `public/data/` | El umbral, los costos y el modelo elegido van en el prompt de sistema; las medianas, a través de `explicar_prediccion`. |
+| Modelo y métricas | `public/data/` | El umbral, los costos y el modelo elegido van en el prompt de sistema; medianas y coeficientes, a través de `explicar_prediccion`. |
 | Conversación | Navegador → `/api/llm` → API de NVIDIA | Sí (últimos 30 mensajes). La función de servidor no la almacena. |
 | API key | Variable de entorno del servidor (`NVIDIA_API_KEY`) | No; nunca llega al navegador. |
 | Log de auditoría y trazas | `localStorage` del navegador; exportables a JSON | No. |
@@ -273,12 +288,13 @@ Todos los binarios del navegador (DuckDB‑WASM, su extensión Parquet y ONNX Ru
 | **Datos de EE. UU., no del Perú.** MSHA es la fuente pública más completa a nivel mina‑trimestre; no hay equivalente abierto peruano con horas‑hombre por unidad. | Los coeficientes no se trasladan directamente a minas peruanas (otra regulación, otra cultura de reporte, otra mezcla de minerales). | El **método** (ETL, variables, matriz de costos, umbral) sí se traslada. En producción se reentrena con los datos propios de la empresa (los registros que ya exige el DS 024‑2016‑EM). |
 | **Solo accidentes del operador; contratistas excluidos.** Necesario para que numerador y denominador sean la misma población. | En la minería peruana los contratistas concentran una parte muy relevante de los accidentes; el modelo no los cubre. | Declarado explícitamente. Con datos propios, incorporar horas‑hombre de contratistas y modelarlos. |
 | **Subregistro de accidentes.** El modelo aprende de lo reportado. | Minas que reportan poco pueden aparecer como de bajo riesgo. | El agente nunca califica una mina como "segura"; el criterio del inspector complementa. |
-| **Costos supuestos, no medidos.** S/ 5,000 por inspección, S/ 120,000 por accidente, 50 % de eficacia. | El umbral óptimo depende de ellos. | Tabla de sensibilidad (razones 10:1, 24:1, 50:1 × eficacia 30/50/70 %) en `02_modelos.py`, visible en el panel de modelos. `[PENDIENTE: resumir resultado de la sensibilidad del notebook 02]` |
-| **Evento poco frecuente** (~3 % de mina‑trimestres con accidente con días perdidos). | Precisión baja en términos absolutos: muchas inspecciones no encontrarán un accidente inminente. | Se evalúa con costo, recall y PR‑AUC, no con exactitud; `class_weight` + corrección al prior; el umbral asume explícitamente ese balance. |
+| **Costos supuestos, no medidos.** S/ 5,000 por inspección, S/ 120,000 por accidente, 50 % de eficacia. | **El umbral óptimo se mueve entre 0.0275 y 0.38** según los supuestos (≈ 1 / (razón × eficacia)): cuántas minas conviene inspeccionar depende de costos que hoy son estimados. | Sensibilidad con 9 combinaciones (razones 10:1, 24:1, 50:1 × eficacia 30/50/70 %): en **todas** el modelo cuesta menos que la práctica actual y que inspeccionar todas, así que la conclusión no depende de los supuestos; el umbral sí, y debe recalibrarse con costos reales antes de producción. |
+| **Evento poco frecuente** (3.03 % de mina‑trimestres con accidente con días perdidos). | Precisión de 20 %: 4 de cada 5 inspecciones van a minas que no tendrán accidente. | Es lo correcto con un accidente 24 veces más caro que una inspección: conviene inspeccionar desde ~8 % de probabilidad. Se evalúa con costo, recall y PR‑AUC, no con exactitud; `class_weight` + corrección al prior. |
 | **Minas pequeñas.** Con pocas horas‑hombre, una lesión dispara la tasa. | Tasas ruidosas, rankings inestables. | Ventanas de 4 y 12 trimestres; horas trabajadas como variable del modelo. |
 | **Deriva temporal.** Cambios regulatorios, de tecnología o de mezcla de minas. | El desempeño se degrada con el tiempo. | Reentrenamiento trimestral; el split temporal ya mide desempeño "a futuro". |
 | **Correlación, no causalidad.** | `simular_escenario` muestra cómo cambia la predicción, no el efecto real de una intervención. | Declarado al usuario; el prompt pide hablar de probabilidad, no de garantías. |
-| **Explicación aproximada.** `explicar_prediccion` reemplaza una variable a la vez por la mediana del sector. | Ignora interacciones entre variables (relevante si el modelo elegido es el Random Forest); no es una descomposición exacta como SHAP. | Método simple, determinista y entendible para el supervisor; declarado en la salida de la herramienta. |
+| **Lectura de las contribuciones.** La descomposición en log‑odds es exacta, pero el efecto en puntos porcentuales se calcula cambiando una variable a la vez. | Los efectos en puntos porcentuales no suman exactamente la diferencia total de probabilidad (la función logística no es lineal). | La herramienta entrega ambas cifras y declara el método; el supervisor usa la contribución en log‑odds para el orden de importancia y los puntos porcentuales como magnitud intuitiva. |
+| **Modelo lineal.** La regresión logística no captura interacciones entre variables. | Podría perder patrones no lineales. | El Random Forest, que sí los captura, no obtuvo mejor desempeño (empate técnico): la pérdida es despreciable en estos datos. |
 
 ### 11.2 Del LLM y del agente
 
@@ -307,5 +323,4 @@ Todos los binarios del navegador (DuckDB‑WASM, su extensión Parquet y ONNX Ru
 
 Completar con los artefactos finales y eliminar esta sección antes de entregar:
 
-1. Modelo elegido (RL o RF), umbral final y resultado de la sensibilidad, desde `metricas.json`. `[PENDIENTE: métricas del notebook 02]`
-2. Consumo de tokens medido en las 5 pruebas y precio vigente (§10). `[PENDIENTE]`
+1. Consumo de tokens medido en las 5 pruebas y precio vigente (§10). `[PENDIENTE]`
