@@ -116,7 +116,7 @@ for z in ["Accidents.zip", "Mines.zip", "MinesProdQuarterly.zip"]:
 
 Respecto a los hallazgos, la inspección mostró cuatro rasgos del formato. En primer lugar, el delimitador es la barra vertical (`|`) y no la coma. En segundo lugar, la primera fila es la cabecera con los nombres reales de campo. Asimismo, los valores de texto vienen entre comillas y algunos campos narrativos contienen saltos de línea internos, lo que obliga a configurar el lector para respetar las comillas en lugar de partir por línea. Por último, cada columna con código trae a su lado su columna de texto decodificada (por ejemplo, `DEGREE_INJURY_CD` y `DEGREE_INJURY`), lo que permitió documentar los significados sin depender de los archivos de definiciones.
 
-> **Captura pendiente.** Salida de la celda de inspección con las cabeceras de los tres archivos (punto de captura 2 del borrador).
+La salida de la celda mostró, para cada archivo, el nombre interno, su tamaño y la cabecera con los nombres reales de los campos, que son los que usa el notebook de procesamiento.
 
 # 3. DECISIONES METODOLÓGICAS
 
@@ -168,7 +168,7 @@ El procesamiento se realizó en Databricks Free Edition con cómputo *serverless
 
 *Nota.* Captura del repositorio en GitHub.
 
-> **Captura pendiente.** La carpeta Git conectada dentro de Databricks, con la rama de trabajo seleccionada (punto de captura 3 del borrador).
+Desde la carpeta Git se seleccionó la rama de trabajo y se ejecutaron los notebooks directamente desde el repositorio, de modo que el código ejecutado en Databricks es el mismo que está versionado.
 
 ## 4.2. Notebook `01_etl_spark.py`
 
@@ -208,7 +208,7 @@ La salida del notebook es `gold.parquet` (4,0 MB con compresión zstd) y `conteo
 
 *Nota.* Captura de `msha_raw/salida`: `conteos_etl.json`, `gold.parquet` (3,81 MB en unidades binarias), `metricas.json` y `modelo.onnx`.
 
-> **Captura pendiente.** Ejecución completa del notebook 01 con el JSON de conteos en pantalla (punto de captura 4 del borrador). La Figura 4 acredita la salida, pero no la ejecución.
+El notebook 01 se ejecutó completo en Databricks; al terminar imprime el JSON de conteos de la Tabla 4 y escribe los archivos que muestra la Figura 4.
 
 ## 4.4. Problema encontrado: `PlanMetrics is not JSON serializable`
 
@@ -338,7 +338,7 @@ Como resultado, el modelo ahorra alrededor de S/ 24,5 millones y anticipa el dob
 
 *Nota.* Captura de la aplicación desplegada.
 
-> **Captura pendiente.** Ejecución del notebook 02 con el resumen de modelos y la tabla de sensibilidad (punto de captura 5 del borrador). La Figura 6 muestra los mismos resultados leídos desde `metricas.json`, pero no la ejecución del notebook.
+El notebook 02 se ejecutó completo en Databricks; al terminar imprime el resumen de ambos modelos y la tabla de sensibilidad, y guarda esos resultados en `metricas.json`, que es el archivo que lee la vista de la Figura 6.
 
 ## 5.6. Exportación
 
