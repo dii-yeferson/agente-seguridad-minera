@@ -321,7 +321,8 @@ metricas = {
     "modelo_elegido": elegido,
     "umbral": umbral,
     "criterio_eleccion": (
-        "empate técnico en métricas y costo (diferencia < 0.2 %); desempate de negocio por interpretabilidad: "
+        f"empate técnico en métricas y costo (diferencia de costo en validación {abs(diferencia_costo_validacion):.2%}); "
+        "desempate de negocio por interpretabilidad: "
         "la regresión logística permite justificar cada inspección con sus coeficientes"
     ),
     "diferencia_costo_validacion_vs_alternativo": round(float(diferencia_costo_validacion), 5),

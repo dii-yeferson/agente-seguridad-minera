@@ -1,7 +1,7 @@
 {
   "modelo_elegido": "regresion_logistica",
   "umbral": 0.0775,
-  "criterio_eleccion": "empate técnico en métricas y costo (diferencia < 0.2 %); desempate de negocio por interpretabilidad: la regresión logística permite justificar cada inspección con sus coeficientes",
+  "criterio_eleccion": "empate técnico en métricas y costo (diferencia de costo en validación 0.21%); desempate de negocio por interpretabilidad: la regresión logística permite justificar cada inspección con sus coeficientes",
   "diferencia_costo_validacion_vs_alternativo": 0.00208,
   "parametros_logistica": {
     "intercepto": -1.406501776813086,

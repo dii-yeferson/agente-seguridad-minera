@@ -18,7 +18,7 @@ lang: es
 
 Las áreas de seguridad de una empresa minera tienen menos inspectores que unidades por supervisar. Hoy la práctica habitual es **reactiva**: se inspecciona donde ya ocurrió un accidente con días perdidos el trimestre anterior. Este proyecto construye un **agente conversacional** que estima, para cada mina, la probabilidad de tener al menos un accidente con días perdidos el **próximo trimestre**, prioriza las inspecciones minimizando el **costo esperado en soles** y explica cada recomendación en español.
 
-Se procesaron [PENDIENTE: conteos_etl.json → accidents_filas_crudas] registros de accidentes y [PENDIENTE: prod_trimestral_filas_crudas] registros de horas‑hombre de la base abierta de MSHA (EE. UU.) con PySpark en Databricks, obteniendo un panel de 490,869 mina‑trimestres de 19,348 minas (2016–2026‑T3). Se compararon una regresión logística y un Random Forest con un split temporal; quedaron en empate técnico (ROC‑AUC 0.898, diferencia de costo de 0.16 %) y se eligió la **regresión logística** porque es interpretable. Con umbral **0.0775**, en el periodo de prueba (2024–2026‑T2, que el modelo nunca vio) el costo baja a **S/ 292.3 millones** frente a S/ 316.8 millones de la práctica actual: **S/ 24.5 millones de ahorro (7.7 %) y el doble de accidentes anticipados** (recall 61.4 % frente a 31.4 %). El resultado se mantiene en las 9 combinaciones del análisis de sensibilidad.
+Se procesaron 276,163 registros de accidentes y 2,784,650 registros de horas‑hombre de la base abierta de MSHA (EE. UU.) con PySpark en Databricks, obteniendo un panel de 490,869 mina‑trimestres de 19,348 minas (2016–2026‑T3). Se compararon una regresión logística y un Random Forest con un split temporal; quedaron en empate técnico (ROC‑AUC 0.898, diferencia de costo de 0.16 %) y se eligió la **regresión logística** porque es interpretable. Con umbral **0.0775**, en el periodo de prueba (2024–2026‑T2, que el modelo nunca vio) el costo baja a **S/ 292.3 millones** frente a S/ 316.8 millones de la práctica actual: **S/ 24.5 millones de ahorro (7.7 %) y el doble de accidentes anticipados** (recall 61.4 % frente a 31.4 %). El resultado se mantiene en las 9 combinaciones del análisis de sensibilidad.
 
 El modelo se exportó a ONNX y corre en el navegador; un LLM de pesos abiertos servido por la API de NVIDIA orquesta herramientas deterministas y redacta las explicaciones, sin producir nunca una cifra por sí mismo.
 
@@ -102,18 +102,20 @@ Formato: texto delimitado por `|`, con cabecera, codificación ISO‑8859‑1 y 
 
 ### 2.5 Trazabilidad de los conteos
 
-[PENDIENTE: completar con `conteos_etl.json`]
+Fuente: `public/data/conteos_etl.json`, generado por el notebook 01.
 
 | Paso | Filas |
 |---|---|
-| Accidentes crudos | [PENDIENTE] |
-| Accidentes válidos tras limpieza | [PENDIENTE] |
-| Accidentes de contratistas excluidos | [PENDIENTE] |
-| Accidentes del operador | [PENDIENTE] |
-| — de ellos, con días perdidos o fatales | [PENDIENTE] |
-| Registros de horas válidos | [PENDIENTE] |
-| Mina‑trimestres totales / activos (horas > 0) | [PENDIENTE] / [PENDIENTE] |
-| Mina‑trimestres con accidentes sin horas (descartados) | [PENDIENTE] |
+| Accidentes crudos | 276,163 |
+| Accidentes válidos tras limpieza | 276,163 |
+| Accidentes de contratistas excluidos | 28,841 |
+| Accidentes del operador | 247,322 |
+| — de ellos, lesiones registrables | 202,367 |
+| — de ellos, con días perdidos o fatales | 100,990 |
+| Registros de horas (crudos = válidos) | 2,784,650 |
+| Minas en el catálogo `Mines.txt` | 92,144 |
+| Mina‑trimestres totales / activos (horas > 0), todo el histórico | 1,454,510 / 1,303,124 |
+| Mina‑trimestres con accidentes sin horas (descartados) | 733 |
 | **Tabla oro: mina‑trimestres (2016 – último completo)** | 490,869 |
 | Minas distintas | 19,348 |
 | Filas con etiqueta | 479,378 |
@@ -194,7 +196,21 @@ Para cada modelo se recorren umbrales de 0.00 a 1.00 sobre **validación** (paso
 | Inspecciones recomendadas | 8,972 | 9,238 |
 | **Costo total (S/)** | 292,300,000 | 291,830,000 |
 
-La PR‑AUC de referencia de un modelo al azar es la tasa de positivos (0.026): ambos modelos la multiplican por ~15. Las métricas de validación de ambos modelos quedan en `metricas.json → modelos.*.validacion_umbral_optimo` y en el panel "Modelo" de la aplicación.
+La PR‑AUC de referencia de un modelo al azar es la tasa de positivos (0.026): ambos modelos la multiplican por ~15.
+
+**Validación (2022–2023), donde se eligió el umbral**
+
+| Métrica | Regresión logística | Random Forest |
+|---|---|---|
+| Umbral óptimo | 0.0775 | 0.07 |
+| ROC‑AUC | 0.8973 | 0.8976 |
+| PR‑AUC | **0.4152** | 0.4141 |
+| Precisión | 0.2285 | 0.2278 |
+| Recall | 0.6282 | 0.6345 |
+| Inspecciones | 7,453 | 7,549 |
+| **Costo total (S/)** | 260,405,000 | 259,865,000 |
+
+La diferencia de costo en validación es de S/ 540,000 (0.21 %) y en prueba de S/ 470,000 (0.16 %): en los dos periodos el empate se repite. El desempeño de prueba es casi igual al de validación (ROC‑AUC 0.897 → 0.898), así que no hay señales de sobreajuste al periodo usado para elegir el umbral.
 
 **Prueba: umbral 0.5 vs. umbral óptimo**
 
@@ -253,7 +269,7 @@ Lectura:
 
 - ROC‑AUC 0.8977 (RL) frente a 0.8980 (RF): diferencia de 0.0003.
 - PR‑AUC 0.4037 frente a 0.3999: aquí gana la logística, y es la métrica más informativa con un 2.6 % de positivos.
-- Costo S/ 292,300,000 frente a S/ 291,830,000: S/ 470,000 de diferencia sobre S/ 292 millones, **0.16 %**, dentro del ruido. Bastaría con que una decena de los 112,805 mina‑trimestres se clasificara distinto para invertirla.
+- Costo S/ 292,300,000 frente a S/ 291,830,000: S/ 470,000 de diferencia sobre S/ 292 millones, **0.16 %**, dentro del ruido (en validación, 0.21 %). Bastaría con que una decena de los 112,805 mina‑trimestres se clasificara distinto para invertirla.
 - En la sensibilidad (§3.6) el mejor modelo se alterna según el escenario, y la diferencia nunca pasa de 0.3 %.
 
 No hay, por tanto, una diferencia real de desempeño que justifique elegir por costo.
@@ -267,9 +283,29 @@ No hay, por tanto, una diferencia real de desempeño que justifique elegir por c
 
 Con rendimiento equivalente, el modelo que el usuario puede entender y defender es el que mejor sirve al negocio.
 
-- **Variables más influyentes:** [PENDIENTE: `importancias` de `metricas.json` (coeficientes estandarizados de la logística) — top 3 y su interpretación]
+**Coeficientes del modelo** (variables estandarizadas; las 8 continuas, en log(1+x)); intercepto −1.407:
 
-[PENDIENTE: figura — coeficientes estandarizados de las 10 variables]
+| Variable | Coeficiente |
+|---|---|
+| `horas_trabajadas` | **+1.015** |
+| `empleados_prom` | **+0.450** |
+| `tasa_lesiones_12t` | **+0.381** |
+| `accidentes_dp_4t` | +0.223 |
+| `es_carbon` | +0.146 |
+| `dias_perdidos_4t` | −0.059 |
+| `es_subterranea` | +0.058 |
+| `tasa_dp_4t` | +0.034 |
+| `tasa_lesiones_4t` | −0.033 |
+| `tasa_lesiones` | +0.030 |
+
+Lectura:
+
+1. **El tamaño de la operación es el factor dominante** (horas‑hombre y empleados). Es esperable: la etiqueta es "al menos un accidente con días perdidos en el trimestre", y la probabilidad de que ocurra al menos uno crece con la exposición. Una mina con 500,000 horas‑hombre por trimestre tiene muchas más oportunidades de un accidente que una con 2,000. Por eso el ranking lo encabezan grandes minas subterráneas de carbón. Es la respuesta correcta a la pregunta de negocio (*¿dónde ocurrirá el próximo accidente?*), pero conviene decirlo: el modelo no ordena por tasa sino por probabilidad de evento.
+2. **El historial de largo plazo pesa más que el reciente**: la tasa de lesiones de 12 trimestres (+0.381) y los accidentes con días perdidos de los últimos 4 (+0.223) aportan, a igual tamaño, la señal de riesgo propia de la mina.
+3. **Las minas de carbón** tienen más riesgo a igualdad de lo demás (+0.146).
+4. **Los coeficientes pequeños o negativos** (tasa del trimestre, tasa de 4 trimestres, días perdidos de 4 trimestres) no significan que esas variables "protejan": están muy correlacionadas con las de largo plazo, y su información ya está recogida por ellas. No deben leerse una por una.
+
+La herramienta `explicar_prediccion` usa estos coeficientes para descomponer la predicción de cada mina frente a la mina mediana (que tiene 2,279 horas‑hombre, 5 empleados y ninguna lesión en su historial).
 
 ### 3.8 Por qué una precisión de 20 % es la decisión correcta
 
@@ -288,7 +324,7 @@ En una frase: **cuando no inspeccionar a tiempo cuesta 24 veces más que inspecc
 
 ### 3.9 Exportación a ONNX
 
-La regresión logística se convirtió a **ONNX** (`skl2onnx`, opset 15) para ejecutarse en el navegador con ONNX Runtime Web. Se verificó que reproduce a scikit‑learn: diferencia máxima de probabilidad en el conjunto de prueba = [PENDIENTE: diferencia_onnx_sklearn] (tolerancia 1e‑4). Se exportaron además 5 casos de verificación que la aplicación recalcula para comprobar que la inferencia en el navegador coincide.
+La regresión logística se convirtió a **ONNX** (`skl2onnx`, opset 15) para ejecutarse en el navegador con ONNX Runtime Web. Se verificó que reproduce a scikit‑learn: diferencia máxima de probabilidad en el conjunto de prueba = **2.2 × 10⁻⁷** (tolerancia 1e‑4). Se exportaron además 5 casos de verificación que la aplicación recalcula al cargar: en el navegador la diferencia máxima frente a scikit‑learn es **4.8 × 10⁻⁷** (los casos se guardan con 6 decimales), y el resultado se muestra en el panel "Modelos y umbral".
 
 ---
 
@@ -344,7 +380,7 @@ Para cada prueba se registra: consulta, herramientas llamadas con sus argumentos
 
 [PENDIENTE: resultados reales y capturas de cada prueba]
 
-**Verificación adicional de la inferencia:** los 5 `casos_verificacion` de `metricas.json` se recalculan en el navegador; diferencia máxima frente a scikit‑learn: [PENDIENTE].
+**Verificación adicional de la inferencia:** los 5 `casos_verificacion` de `metricas.json` se recalculan en el navegador; diferencia máxima frente a scikit‑learn: 4.8 × 10⁻⁷.
 
 ---
 

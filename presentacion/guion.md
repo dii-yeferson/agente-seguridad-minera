@@ -44,7 +44,7 @@
 
 > "Usamos la base abierta de MSHA, el regulador de seguridad minera de Estados Unidos. La elegimos porque es la única fuente pública con **accidentes y horas‑hombre por mina y por trimestre**; sin horas‑hombre no se puede comparar una mina de 20 trabajadores con una de 2 mil.
 >
-> Son tres archivos: accidentes, horas trabajadas por trimestre y atributos de la mina. En total [PENDIENTE: N] registros de accidentes."
+> Son tres archivos: accidentes, horas trabajadas por trimestre y atributos de la mina. En total 276,163 registros de accidentes y 2.8 millones de registros de horas‑hombre."
 
 **Diapositiva 4 — Decisiones del ETL (PySpark en Databricks).**
 
