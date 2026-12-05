@@ -76,5 +76,7 @@ export function haceCuanto(fecha: string, ahora = Date.now()) {
 
 /** Horas que le quedan antes de borrarse. */
 export function horasRestantes(c: Conversacion, ahora = Date.now()) {
-  return Math.max(0, Math.ceil((new Date(c.actualizada).getTime() + DURACION_MS - ahora) / 3600000));
+  // "ahora" puede venir de un reloj que se refresca cada minuto: se acota a 24 h para no mostrar 25.
+  const ms = Math.min(DURACION_MS, new Date(c.actualizada).getTime() + DURACION_MS - ahora);
+  return Math.max(0, Math.ceil(ms / 3600000));
 }
