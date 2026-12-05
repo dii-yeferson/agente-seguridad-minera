@@ -44,7 +44,7 @@ físicamente posibles y que el SQL sea de solo lectura sobre `gold`. Si algo es 
 |---|---|
 | 1. Procesa los datos a escala | `databricks/01_etl_spark.py`, `docs/datos.md`, `public/data/conteos_etl.json` |
 | 2. Agente que funciona | `lib/agent.ts`, `lib/tools.ts`, `components/ApprovalCard.tsx`, `components/AuditLog.tsx`, `pruebas/` |
-| 3. Elige el modelo según el negocio | `databricks/02_modelos.py`, `public/data/metricas.json`, panel "Modelos y umbral" |
+| 3. Elige el modelo según el negocio | `databricks/02_modelos.py`, `public/data/metricas.json`, panel "Modelos y umbral", `docs/informe.md` §3.4–3.8 |
 | 4. Justifica la arquitectura | `docs/arquitectura.md` |
 
 ## Ejecutar en local

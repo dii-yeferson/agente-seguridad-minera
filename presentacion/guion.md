@@ -55,7 +55,7 @@ Mencionar solo tres, las que más preguntan:
 > 2. **Sin sesgo de supervivencia**: una mina cuenta como activa si reportó horas ese trimestre, no por su estado de hoy. De 11,491 minas que operaron en el último trimestre, solo 6,465 figuran hoy como activas: habríamos perdido el 44 %.
 > 3. **La etiqueta mira hacia adelante**: con datos hasta este trimestre predecimos el siguiente. No hay fuga de información.
 >
-> El resultado es una tabla de 490,869 mina‑trimestres de 19,348 minas, de 2016 a [PENDIENTE: último trimestre], con apenas un 3 % de casos positivos."
+> El resultado es una tabla de 490,869 mina‑trimestres de 19,348 minas, de 2016 a 2026‑T3, con apenas un 3 % de casos positivos."
 
 ---
 
@@ -63,17 +63,19 @@ Mencionar solo tres, las que más preguntan:
 
 **Diapositiva 5 — Split temporal y modelos.**
 
-> "Comparamos una **regresión logística**, interpretable, y un **Random Forest**, que captura no linealidades. El split es temporal: entrenamos hasta 2021, elegimos el umbral con 2022–2023 y reportamos con 2024 en adelante, que el modelo nunca vio. Así simulamos el uso real."
+> "Comparamos una **regresión logística**, interpretable, y un **Random Forest**, que captura no linealidades. El split es temporal: entrenamos hasta 2021, elegimos el umbral con 2022–2023 y reportamos con 2024 a 2026‑T2, que el modelo nunca vio. Así simulamos el uso real."
 
 **Diapositiva 6 — Matriz de costos y umbral.** (Mostrar la curva costo vs. umbral.)
 
-> "No elegimos el modelo por AUC sino por **costo en soles**. Esta curva muestra el costo total para cada umbral. Con el umbral por defecto de 0.5 el modelo casi no recomienda inspecciones y deja pasar la mayoría de accidentes. El mínimo está en **[PENDIENTE: umbral]**."
+> "No elegimos el modelo por AUC sino por **costo en soles**. Esta curva muestra el costo total para cada umbral. Con el umbral por defecto de 0.5 el modelo solo anticipa el 24.7 % de los accidentes y cuesta más que la práctica actual. El mínimo está en **0.0775**: conviene inspeccionar desde un 8 % de riesgo, porque un accidente cuesta 24 veces una inspección."
 
 **Diapositiva 7 — Resultado frente a la práctica actual.**
 
-> "En el periodo de prueba, la práctica actual cuesta S/ [PENDIENTE]; nuestro modelo, S/ [PENDIENTE]: **[PENDIENTE] % menos**, con [PENDIENTE] inspecciones.
+> "En el periodo de prueba, la práctica actual cuesta S/ 316.8 millones y anticipa el 31.4 % de los accidentes; nuestro modelo, S/ 292.3 millones y el **61.4 %**: **S/ 24.5 millones menos y el doble de accidentes detectados**, con 8,972 inspecciones.
 >
-> Como los costos son supuestos, hicimos un análisis de sensibilidad con 9 combinaciones de costo y eficacia de la inspección: [PENDIENTE: 'el modelo gana en todas' / 'gana en X de 9']. El modelo elegido es **[PENDIENTE]**."
+> Como los costos son supuestos, hicimos un análisis de sensibilidad con 9 combinaciones de costo y eficacia de la inspección: **el modelo gana en las 9** a la práctica actual y a inspeccionar todas. Lo que sí se mueve es el umbral, de 0.03 a 0.38: es una decisión económica y se recalcula con los costos reales.
+>
+> La logística y el Random Forest empataron: AUC 0.898 los dos y 0.16 % de diferencia de costo. Elegimos la **regresión logística** porque es interpretable: el supervisor puede justificar ante su jefatura por qué manda cada inspección."
 
 ---
 
@@ -146,7 +148,7 @@ Mencionar solo tres, las que más preguntan:
 **Diapositiva 12.**
 
 > "En resumen:
-> 1. Convertimos una regla reactiva en una **priorización anticipada**, medida en soles: [PENDIENTE] % menos costo que la práctica actual.
+> 1. Convertimos una regla reactiva en una **priorización anticipada**, medida en soles: S/ 24.5 millones menos que la práctica actual y el doble de accidentes anticipados.
 > 2. Una arquitectura donde **el modelo calcula y el LLM explica**: auditable, funciona sin conexión y no inventa cifras.
 > 3. Un LLM abierto que se puede llevar **dentro de la minera**, que es la condición para usarlo con datos reales.
 >
@@ -207,16 +209,16 @@ Responde quien expuso la sección. Respuestas de 30–45 segundos: respuesta dir
 > Porque 0.5 supone que un falso positivo y un falso negativo cuestan lo mismo. Aquí un accidente no anticipado cuesta 24 veces una inspección, así que conviene inspeccionar con probabilidades bastante menores. El umbral se eligió minimizando el costo en soles en el periodo de validación.
 
 **15. Los costos son inventados, ¿no invalida eso el resultado?**
-> Son supuestos razonables, no datos, y lo decimos. Por eso repetimos todo para 9 combinaciones de costo y eficacia de la inspección: [PENDIENTE: resultado de la sensibilidad]. En una empresa real se reemplazan por sus costos y el umbral se recalcula automáticamente.
+> Son supuestos razonables, no datos, y lo decimos. Por eso repetimos todo para 9 combinaciones de costo y eficacia de la inspección: el modelo gana a la práctica actual en las 9, con ahorros de 3 % a 27 %. El umbral sí cambia, de 0.03 a 0.38, y sigue la fórmula del punto de equilibrio. En una empresa real se reemplazan por sus costos y el umbral se recalcula automáticamente.
 
-**16. La precisión es baja, ¿vale la pena?**
-> En eventos poco frecuentes la precisión absoluta siempre es baja. La pregunta correcta es si el plan de inspecciones cuesta menos que la alternativa, y sí: [PENDIENTE] % menos que la práctica actual. Además, una inspección "sin accidente" no es inútil: corrige condiciones subestándar.
+**16. Con precisión 0.20, el 80 % de las inspecciones van a minas que no iban a tener accidente. ¿No es un desperdicio?**
+> No, porque los dos errores no cuestan lo mismo: un accidente cuesta 24 veces una inspección. Inspeccionar cuesta 5 mil soles y evita en promedio la mitad de 120 mil, o sea 60 mil por la probabilidad de accidente; conviene desde un 8.3 % de riesgo, y nuestro umbral, 7.75 %, cae justo ahí. Con precisión 0.20 hacemos 5 inspecciones por cada accidente anticipado: 25 mil soles para evitar, en valor esperado, 60 mil. Si subimos la precisión a 0.65 con umbral 0.5, dejamos pasar mil accidentes más y el costo queda peor que la práctica actual. Y 20 % es casi 8 veces el 2.6 % que acertaría una inspección al azar. Además, una inspección "sin accidente" no es inútil: corrige condiciones subestándar.
 
 **17. ¿Por qué no XGBoost, redes neuronales o balanceo con SMOTE?**
-> Priorizamos un modelo interpretable y uno no lineal regularizado como comparación suficiente para el alcance. El desbalance lo manejamos con el umbral por costo, que es más directo que remuestrear: SMOTE cambia la distribución y descalibra las probabilidades. XGBoost es una mejora natural, y ONNX lo soporta.
+> Priorizamos un modelo interpretable y uno no lineal regularizado como comparación suficiente para el alcance. El desbalance lo manejamos con pesos de clase balanceados, corrigiendo después las probabilidades al prior real, y con el umbral por costo; es más directo que remuestrear con SMOTE, que inventa casos sintéticos. XGBoost es una mejora natural, y ONNX lo soporta.
 
-**18. ¿Por qué eligieron [modelo elegido]?**
-> Por menor costo en validación con su umbral óptimo, sin mirar el periodo de prueba. [PENDIENTE: si es RL → "además es interpretable: cada coeficiente se explica al jefe de seguridad"; si es RF → "captura interacciones, por ejemplo entre tamaño y tipo de mina, y la explicación se hace con la comparación contra la mediana"].
+**18. ¿Por qué eligieron la regresión logística si el Random Forest costó S/ 470 mil menos?**
+> Porque están empatados: ROC‑AUC 0.8977 contra 0.8980, la PR‑AUC la gana la logística, y S/ 470 mil sobre 292 millones es 0.16 %, dentro del ruido; en la sensibilidad el mejor se alterna según el escenario. Con rendimiento equivalente, desempatamos por el negocio: el supervisor tiene que justificar ante su jefatura por qué manda una inspección, y con la logística cada variable tiene un coeficiente y una contribución exacta. Eso hace que `explicar_prediccion` diga lo que realmente calcula el modelo, no una aproximación.
 
 **19. ¿Cada cuánto se reentrena?**
 > Cada trimestre, cuando se publican los nuevos datos. El split temporal ya mide cómo se comporta el modelo "a futuro", y el ETL detecta automáticamente el último trimestre completo.

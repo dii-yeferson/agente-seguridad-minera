@@ -8,13 +8,13 @@
 
 | Decisión | Elección | Razón principal en el contexto minero |
 |---|---|---|
-| Quién calcula el riesgo | Modelo clásico entrenado (regresión logística / Random Forest), exportado a **ONNX** | Un número que decide a qué mina se envía un inspector debe ser **reproducible y auditable**; un LLM no lo es. |
+| Quién calcula el riesgo | **Regresión logística** entrenada en Databricks, exportada a **ONNX**; el Random Forest queda como modelo comparado | Un número que decide a qué mina se envía un inspector debe ser **reproducible y auditable**; un LLM no lo es. Entre los dos modelos clásicos hubo empate técnico y la logística gana por **interpretabilidad** (§3.1). |
 | Dónde corre la predicción | **En el navegador** (ONNX Runtime Web) | Los datos de la mina no salen del equipo del usuario; funciona con conectividad intermitente; costo de inferencia cero. |
 | Qué hace el LLM | **Orquesta herramientas y explica** en lenguaje natural; nunca calcula probabilidades ni costos | Reduce el riesgo de alucinación a la redacción, no a las cifras. |
 | Qué LLM | Modelo **de pesos abiertos** con *tool calling*, servido por la **API de NVIDIA** (NIM) | El mismo modelo puede llevarse **on‑premise** (contenedor NIM en el servidor de la mina) sin reescribir nada: resuelve confidencialidad y conectividad en producción. |
 | Enfoque | **Agente con herramientas (function calling) + contexto curado** en el prompt | El conocimiento útil es numérico, tabular y cambia cada trimestre: se consulta, no se memoriza. |
 | Fine‑tuning | **No** | No hay corpus para entrenarlo, congelaría datos que cambian cada trimestre y no reduce el riesgo que importa (cifras inventadas). Ver §6. |
-| Umbral de decisión | Elegido **minimizando el costo esperado en soles** en validación, no 0.5 | En minería un falso negativo (accidente no anticipado) cuesta ~24 veces una inspección. |
+| Umbral de decisión | **0.0775**, elegido **minimizando el costo esperado en soles** en validación, no 0.5 | En minería un falso negativo (accidente no anticipado) cuesta ~24 veces una inspección; conviene inspeccionar desde ~8 % de riesgo (§3.2). |
 | Control humano | El agente **recomienda**, el jefe de seguridad **decide** | Responsabilidad legal y criterio de campo quedan en la persona. |
 
 ---
@@ -56,8 +56,8 @@ Cada decisión de las secciones siguientes se referencia contra estos requisitos
  │                                                                                          │
  │   Interfaz web (Next.js)                                                                 │
  │     ├─ ONNX Runtime Web ── ejecuta modelo.onnx localmente (predicción determinista)      │
- │     ├─ Herramientas del agente (TypeScript): buscar, predecir, explicar, priorizar,      │
- │     │   simular, definir  ── leen datos locales y el modelo; devuelven JSON              │
+ │     ├─ Herramientas del agente (TypeScript): consultar_datos, predecir,                  │
+ │     │   explicar_prediccion, simular_escenario, proponer_plan_inspeccion → JSON          │
  │     └─ Bucle del agente ── envía al LLM la conversación + resultados de herramientas     │
  │                                │                                                         │
  └────────────────────────────────┼─────────────────────────────────────────────────────────┘
@@ -73,10 +73,10 @@ Cada decisión de las secciones siguientes se referencia contra estos requisitos
 
 1. El usuario escribe en español.
 2. La interfaz envía la conversación y la lista de herramientas disponibles a `/api/llm`, que la reenvía al LLM.
-3. El LLM responde con una **llamada a herramienta**, por ejemplo `priorizar_inspecciones({ "cupo": 10 })`.
-4. La herramienta se ejecuta **en el navegador**: corre el modelo ONNX sobre las minas activas del trimestre, ordena por probabilidad, aplica el umbral de costo y devuelve un JSON con mina, probabilidad y factores.
+3. El LLM responde con una **llamada a herramienta**, por ejemplo `proponer_plan_inspeccion({ "cantidad": 10 })`.
+4. La herramienta se ejecuta **en el navegador**: toma las predicciones del modelo ONNX sobre las minas activas del trimestre, ordena por probabilidad, calcula costo de inspección, costo evitado esperado y beneficio neto, y devuelve un plan en estado PENDIENTE_APROBACION.
 5. El resultado vuelve al LLM, que redacta la respuesta citando **solo** las cifras del JSON.
-6. La interfaz muestra la respuesta junto con la tabla de la herramienta, para que el usuario pueda verificar cada número.
+6. La interfaz muestra la respuesta junto con la tabla de la herramienta, para que el usuario pueda verificar cada número; si es un plan, el bucle se detiene hasta que el supervisor lo aprueba o rechaza.
 
 ---
 
@@ -93,6 +93,42 @@ La decisión de arquitectura más importante es **separar la predicción de la c
 | Redactar la explicación en español operativo | LLM | Traduce coeficientes y tasas a lenguaje de un jefe de seguridad (R6). |
 
 Consecuencia: **si el LLM falla, falla la redacción, no la cifra**. Un LLM que "predice" directamente leyendo datos tabulares produce números plausibles pero no calibrados, distintos en cada ejecución e imposibles de auditar (R4, R5). Por eso el LLM no tiene acceso a ningún mecanismo para producir una probabilidad que no venga de una herramienta.
+
+### 3.1 Qué modelo: regresión logística, por interpretabilidad ante un empate técnico
+
+Se compararon una regresión logística y un Random Forest (100 árboles, profundidad 8), ambos con `class_weight="balanced"` y corrección al prior. En el periodo de prueba (2024–2026‑T2, 112,805 mina‑trimestres que ningún modelo vio):
+
+| | Regresión logística | Random Forest | Diferencia |
+|---|---|---|---|
+| ROC‑AUC | 0.8977 | 0.8980 | 0.0003 |
+| PR‑AUC | **0.4037** | 0.3999 | gana la logística |
+| Umbral óptimo (validación) | 0.0775 | 0.07 | — |
+| Recall | 61.4 % | 62.4 % | — |
+| Costo total | S/ 292,300,000 | S/ 291,830,000 | S/ 470,000 = **0.16 %** |
+
+La diferencia de costo está dentro del ruido, y en el análisis de sensibilidad (9 combinaciones de costo y eficacia) el mejor modelo **se alterna** entre ambos, con diferencias de costo que nunca superan el 0.3 %. No hay diferencia real de desempeño.
+
+Con rendimiento equivalente, el desempate se hace con un requisito del negocio, **R5 (auditabilidad)**:
+
+- El supervisor tiene que justificar ante su jefatura —y ante el fiscalizador si ocurre un accidente— por qué envió una inspección a una unidad y no a otra. La regresión logística es *logit(p) = β₀ + Σ βᵢ·zᵢ*: cada coeficiente dice en qué dirección y cuánto pesa cada variable, igual para todas las minas.
+- `explicar_prediccion` se vuelve **exacta**: la contribución de cada variable es *βᵢ·(zᵢ − zᵢ de la mina mediana)* en log‑odds, y las contribuciones suman la diferencia frente a la mina típica. Con un Random Forest solo habría explicaciones aproximadas (perturbaciones, importancia global) que el usuario no puede verificar.
+- Es más simple de auditar, versionar y llevar on‑premise: 11 parámetros que se revisan en una hoja, en `metricas.json → parametros_logistica`.
+- El LLM recibe esas contribuciones y las traduce a lenguaje operativo (R6) sin inventar causas: la explicación sale del modelo, no de la redacción.
+
+El Random Forest se mantiene en el notebook y en el panel "Modelo" de la aplicación como **modelo comparado**: es la evidencia de que elegir el modelo interpretable no costó desempeño.
+
+### 3.2 Qué umbral: el que minimiza el costo, y por qué la precisión de 20 % es correcta
+
+El umbral se elige en validación minimizando el costo con la matriz TP = S/ 65,000, FP = S/ 5,000, FN = S/ 120,000, TN = 0. Resultado: **0.0775**. En prueba, el modelo anticipa el **61.4 %** de los accidentes frente al **31.4 %** de la práctica actual (inspeccionar donde hubo accidente el trimestre anterior) y cuesta **S/ 292.3 M frente a S/ 316.8 M**: S/ 24.5 M de ahorro y el doble de accidentes detectados. Con el umbral por defecto de 0.5 el recall cae a 24.7 % y el costo (S/ 318.5 M) queda peor que la práctica actual.
+
+La precisión es 0.20: 4 de cada 5 inspecciones van a minas que no iban a tener accidente. Es lo correcto porque los errores no cuestan lo mismo:
+
+- Inspeccionar cuesta S/ 5,000 seguros y evita en valor esperado *p × 50 % × S/ 120,000 = p × S/ 60,000*. Conviene inspeccionar si *p > 5,000 / 60,000 = 8.3 %*. El umbral empírico (7.75 %) coincide con ese punto de equilibrio.
+- Por cada accidente anticipado se hacen 5 inspecciones (S/ 25,000) que evitan en valor esperado S/ 60,000.
+- Una inspección al azar acierta el 2.6 % de las veces; el modelo, el 20 %: 7.7 veces mejor.
+- Subir la precisión exige subir el umbral y dejar pasar accidentes de S/ 120,000: con 0.5 la precisión es 0.65 y el costo es el peor de los modelos.
+
+El umbral **sí depende de los supuestos**: en la sensibilidad va de 0.0275 (accidente 50 veces la inspección, eficacia 70 %) a 0.38 (10 veces, eficacia 30 %), siguiendo de cerca el punto de equilibrio teórico *C_insp / (eficacia × C_acc)*. Por eso es un parámetro de `metricas.json` y no está fijo en el código: con costos reales de la empresa se recalcula sin reentrenar el modelo.
 
 ---
 
@@ -139,7 +175,7 @@ Implementadas en `lib/tools.ts`; el bucle de tool calling está en `lib/agent.ts
 |---|---|---|---|---|
 | `consultar_datos` | `sql` (DuckDB) | hasta 200 filas del historial (50 se envían al LLM) | Solo `SELECT`/`WITH`, una sentencia, solo la tabla `gold`; sin funciones de lectura de archivos. Además DuckDB queda con `enable_external_access = false`. | Que el LLM invente cifras históricas o lea otra cosa que la tabla oro. |
 | `predecir` | `mine_id` | probabilidad, umbral, clasificación, posición en el ranking, valores de las 10 variables | El `mine_id` existe y reportó horas en el trimestre actual; si existe pero está inactiva, se dice desde cuándo. | Que el LLM estime riesgo "a ojo". |
-| `explicar_prediccion` | `mine_id` | para cada variable: valor, mediana del sector y efecto en puntos porcentuales (probabilidad real − probabilidad con esa variable en la mediana) | Igual que `predecir`. | Explicaciones inventadas: el efecto se calcula con el mismo modelo ONNX. |
+| `explicar_prediccion` | `mine_id` | para cada variable: valor, mediana del sector, coeficiente de la logística, contribución exacta en log‑odds frente a la mina mediana y efecto en puntos porcentuales (probabilidad real − probabilidad con esa variable en la mediana) | Igual que `predecir`. | Explicaciones inventadas: la contribución sale de los coeficientes del modelo y el efecto se calcula con el mismo ONNX. |
 | `simular_escenario` | `mine_id` + `cambios` (nuevos valores absolutos) | probabilidad actual y del escenario, diferencia en pp | Variables permitidas, valores no negativos, binarias 0/1, tope de 3× el máximo observado, y coherencia física: no más de 24 h × 92 días por trabajador en un trimestre. Si cambian los trabajadores, las horas se ajustan en proporción. | Escenarios imposibles presentados como válidos. |
 | `proponer_plan_inspeccion` | `cantidad` (1–50), filtro opcional por estado o lista de `mine_id` | plan priorizado con costo de inspecciones, costo evitado esperado y beneficio neto, en estado **PENDIENTE_APROBACION** | Rango de `cantidad`, código de estado, cada `mine_id` verificado. | Que el agente actúe por su cuenta: el bucle **se detiene** aquí. |
 
@@ -184,7 +220,7 @@ En capas, de la entrada a la decisión:
 | Capa | Control | Requisito |
 |---|---|---|
 | Datos | ETL con conteos registrados en cada paso (`conteos_etl.json`); exclusión del trimestre incompleto; activas = horas > 0 (evita sesgo de supervivencia). | R4, R5 |
-| Modelo | Split temporal (entrena ≤ 2021, umbral en 2022–2023, reporta en ≥ 2024); comparación contra la práctica actual; análisis de sensibilidad de los costos supuestos. | R4 |
+| Modelo | Split temporal (entrena ≤ 2021, umbral en 2022–2023, reporta en 2024–2026‑T2); comparación contra la práctica actual y contra un segundo modelo (Random Forest); análisis de sensibilidad de los costos supuestos; modelo interpretable para que cada recomendación se pueda justificar. | R4, R5 |
 | Exportación | ONNX verificado contra scikit‑learn (diferencia máxima < 1e‑4) y casos de verificación que la interfaz recalcula en el navegador. | R4, R5 |
 | Entradas de herramientas | Validación de tipos y de rangos contra p01–p99 de entrenamiento; fuera de rango → la herramienta advierte que el modelo extrapola. | R4 |
 | Prompt de sistema | Reglas explícitas: (a) toda cifra debe provenir de una herramienta; (b) nunca afirmar que una mina "es segura": el modelo da probabilidades, no garantías; (c) responder "no lo sé" fuera del alcance; (d) recordar que la decisión es del usuario. | R4 |
@@ -251,8 +287,8 @@ Todos los binarios del navegador (DuckDB‑WASM, su extensión Parquet y ONNX Ru
 | **Datos de EE. UU., no del Perú.** MSHA es la fuente pública más completa a nivel mina‑trimestre; no hay equivalente abierto peruano con horas‑hombre por unidad. | Los coeficientes no se trasladan directamente a minas peruanas (otra regulación, otra cultura de reporte, otra mezcla de minerales). | El **método** (ETL, variables, matriz de costos, umbral) sí se traslada. En producción se reentrena con los datos propios de la empresa (los registros que ya exige el DS 024‑2016‑EM). |
 | **Solo accidentes del operador; contratistas excluidos.** Necesario para que numerador y denominador sean la misma población. | En la minería peruana los contratistas concentran una parte muy relevante de los accidentes; el modelo no los cubre. | Declarado explícitamente. Con datos propios, incorporar horas‑hombre de contratistas y modelarlos. |
 | **Subregistro de accidentes.** El modelo aprende de lo reportado. | Minas que reportan poco pueden aparecer como de bajo riesgo. | El agente nunca califica una mina como "segura"; el criterio del inspector complementa. |
-| **Costos supuestos, no medidos.** S/ 5,000 por inspección, S/ 120,000 por accidente, 50 % de eficacia. | El umbral óptimo depende de ellos. | Tabla de sensibilidad (razones 10:1, 24:1, 50:1 × eficacia 30/50/70 %) en `02_modelos.py`. `[PENDIENTE: resumir resultado de la sensibilidad del notebook 02]` |
-| **Evento poco frecuente.** La mayoría de mina‑trimestres no tiene accidente con días perdidos. | Precisión baja en términos absolutos: muchas inspecciones no encontrarán un accidente inminente. | Se evalúa con costo y PR‑AUC, no con exactitud; el umbral asume explícitamente ese balance. |
+| **Costos supuestos, no medidos.** S/ 5,000 por inspección, S/ 120,000 por accidente, 50 % de eficacia. | El umbral óptimo depende de ellos. | Tabla de sensibilidad (razones 10:1, 24:1, 50:1 × eficacia 30/50/70 %) en `02_modelos.py`: en las 9 combinaciones el modelo cuesta menos que la práctica actual (ahorro de 3.1 % a 26.7 %) y que inspeccionar todas. El umbral óptimo sí se mueve (0.0275 a 0.38): debe recalcularse con costos reales, sin reentrenar. |
+| **Evento poco frecuente.** La mayoría de mina‑trimestres no tiene accidente con días perdidos. | Precisión baja en términos absolutos: muchas inspecciones no encontrarán un accidente inminente. | Se evalúa con costo y PR‑AUC, no con exactitud; el umbral asume explícitamente ese balance. Con precisión 0.20, cada accidente anticipado cuesta 5 inspecciones (S/ 25,000) y evita en valor esperado S/ 60,000 (§3.2). |
 | **Minas pequeñas.** Con pocas horas‑hombre, una lesión dispara la tasa. | Tasas ruidosas, rankings inestables. | Ventanas de 4 y 12 trimestres; horas trabajadas como variable del modelo. |
 | **Deriva temporal.** Cambios regulatorios, de tecnología o de mezcla de minas. | El desempeño se degrada con el tiempo. | Reentrenamiento trimestral; el split temporal ya mide desempeño "a futuro". |
 | **Correlación, no causalidad.** | `simular_escenario` muestra cómo cambia la predicción, no el efecto real de una intervención. | El agente lo advierte en cada simulación. |
@@ -280,5 +316,4 @@ Todos los binarios del navegador (DuckDB‑WASM, su extensión Parquet y ONNX Ru
 
 Eliminar esta sección antes de entregar:
 
-1. Modelo elegido (RL o RF) y umbral final de `metricas.json`. `[PENDIENTE: métricas del notebook 02]`
-2. Consumo de tokens medido en las pruebas (§10). `[PENDIENTE]`
+1. Consumo de tokens medido en las pruebas (§10). `[PENDIENTE]`
