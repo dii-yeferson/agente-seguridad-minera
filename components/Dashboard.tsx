@@ -138,7 +138,7 @@ export default function Dashboard() {
     const aviso =
       `[Decisión del supervisor] El plan ${plan.plan_id} fue ${decision}` +
       (comentario.trim() ? ` con el comentario: "${comentario.trim()}"` : "") +
-      ". Quedó registrado en el log de auditoría. Confírmalo en una o dos frases.";
+      ". Quedó registrado en el log de auditoría. Confírmalo en una frase con el id del plan, la decisión y el costo de inspecciones; no describas las unidades (tipo, estado, mineral): ya están en la tarjeta del plan.";
     conversar(aviso, { id: nuevoId(), tipo: "sistema", texto: `Plan ${plan.plan_id} ${decision.toLowerCase()} por el supervisor` });
   };
 
