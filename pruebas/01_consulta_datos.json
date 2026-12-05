@@ -1,0 +1,89 @@
+{
+  "prueba": "01_consulta_datos",
+  "pregunta": "¿Qué 5 estados tuvieron la mayor tasa de lesiones en 2025? Considera solo estados con al menos 1 millón de horas-hombre.",
+  "url": "https://agente-seguridad-minera-git-claude-intelligent-a8b50e-yeferson3.vercel.app",
+  "fecha": "2026-12-05T01:18:42.279Z",
+  "trazas": [
+    {
+      "id": "1650ac19-8bc2-43b0-bda4-a1b6294ccf9c",
+      "inicio": "2026-12-05T01:18:17.117Z",
+      "pregunta": "¿Qué 5 estados tuvieron la mayor tasa de lesiones en 2025? Considera solo estados con al menos 1 millón de horas-hombre.",
+      "pasos": [
+        {
+          "tipo": "llm",
+          "ms": 11308,
+          "contenido": null,
+          "herramientas_solicitadas": [
+            {
+              "nombre": "consultar_datos",
+              "args": {
+                "sql": "SELECT estado_eeuu,\n       SUM(horas_trabajadas) AS total_horas,\n       SUM(lesiones) AS total_lesiones,\n       ROUND(SUM(lesiones) * 200000.0 / SUM(horas_trabajadas), 2) AS tasa_lesiones\nFROM gold\nWHERE anio = 2025\nGROUP BY estado_eeuu\nHAVING SUM(horas_trabajadas) >= 1000000\nORDER BY tasa_lesiones DESC\nLIMIT 5",
+                "proposito": "Top 5 estados de EE.UU. con mayor tasa de lesiones en 2025, filtrando solo estados con al menos 1 millón de horas-hombre trabajadas."
+              }
+            }
+          ]
+        },
+        {
+          "tipo": "herramienta",
+          "nombre": "consultar_datos",
+          "args": {
+            "sql": "SELECT estado_eeuu,\n       SUM(horas_trabajadas) AS total_horas,\n       SUM(lesiones) AS total_lesiones,\n       ROUND(SUM(lesiones) * 200000.0 / SUM(horas_trabajadas), 2) AS tasa_lesiones\nFROM gold\nWHERE anio = 2025\nGROUP BY estado_eeuu\nHAVING SUM(horas_trabajadas) >= 1000000\nORDER BY tasa_lesiones DESC\nLIMIT 5",
+            "proposito": "Top 5 estados de EE.UU. con mayor tasa de lesiones en 2025, filtrando solo estados con al menos 1 millón de horas-hombre trabajadas."
+          },
+          "ok": true,
+          "validaciones": [
+            "SQL de solo lectura, una sentencia, restringido a la tabla gold"
+          ],
+          "resultado": {
+            "total_filas": 5,
+            "filas": [
+              {
+                "estado_eeuu": "IL",
+                "total_horas": 10858931,
+                "total_lesiones": "198",
+                "tasa_lesiones": 3.65
+              },
+              {
+                "estado_eeuu": "WV",
+                "total_horas": 33888106,
+                "total_lesiones": "588",
+                "tasa_lesiones": 3.47
+              },
+              {
+                "estado_eeuu": "KY",
+                "total_horas": 14809190,
+                "total_lesiones": "236",
+                "tasa_lesiones": 3.19
+              },
+              {
+                "estado_eeuu": "NE",
+                "total_horas": 1645494,
+                "total_lesiones": "24",
+                "tasa_lesiones": 2.92
+              },
+              {
+                "estado_eeuu": "WA",
+                "total_horas": 3208112,
+                "total_lesiones": "44",
+                "tasa_lesiones": 2.74
+              }
+            ]
+          },
+          "ms": 25
+        },
+        {
+          "tipo": "llm",
+          "ms": 12666,
+          "contenido": "Aquí están los **5 estados con mayor tasa de lesiones en 2025** (solo estados con ≥ 1 millón de horas-hombre):\n\n| # | Estado | Horas trabajadas | Lesiones | Tasa (por 200,000 h-h) |\n|---|--------|-----------------|----------|------------------------|\n| 1 | **IL** (Illinois) | 10,858,931 | 198 | **3.65** |\n| 2 | **WV** (Virginia Occidental) | 33,888,106 | 588 | **3.47** |\n| 3 | **KY** (Kentucky) | 14,809,190 | 236 | **3.19** |\n| 4 | **NE** (Nebraska) | 1,645,494 | 24 | **2.92** |\n| 5 | **WA** (Washington) | 3,208,112 | 44 | **2.74** |\n\n**Notas:**\n- Las tasas se calcularon como `sum(lesiones) / sum(horas_trabajadas) × 200,000` sobre el total anual, no promediando tasas trimestrales.\n- WV destaca por volumen: concentra la mayor cantidad de horas y lesiones del grupo, con una tasa cercana a la de Illinois.\n- Si te interesa, puedo comparar estas tasas con las de 2024 o ver la evolución trimestral de alguno de estos estados.",
+          "herramientas_solicitadas": []
+        }
+      ],
+      "modelo_llm": "mistralai/mistral-large-4-1t-a52b",
+      "respuesta": "Aquí están los **5 estados con mayor tasa de lesiones en 2025** (solo estados con ≥ 1 millón de horas-hombre):\n\n| # | Estado | Horas trabajadas | Lesiones | Tasa (por 200,000 h-h) |\n|---|--------|-----------------|----------|------------------------|\n| 1 | **IL** (Illinois) | 10,858,931 | 198 | **3.65** |\n| 2 | **WV** (Virginia Occidental) | 33,888,106 | 588 | **3.47** |\n| 3 | **KY** (Kentucky) | 14,809,190 | 236 | **3.19** |\n| 4 | **NE** (Nebraska) | 1,645,494 | 24 | **2.92** |\n| 5 | **WA** (Washington) | 3,208,112 | 44 | **2.74** |\n\n**Notas:**\n- Las tasas se calcularon como `sum(lesiones) / sum(horas_trabajadas) × 200,000` sobre el total anual, no promediando tasas trimestrales.\n- WV destaca por volumen: concentra la mayor cantidad de horas y lesiones del grupo, con una tasa cercana a la de Illinois.\n- Si te interesa, puedo comparar estas tasas con las de 2024 o ver la evolución trimestral de alguno de estos estados.",
+      "fin": "2026-12-05T01:18:41.119Z"
+    }
+  ],
+  "errores_consola": [
+    "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+  ]
+}

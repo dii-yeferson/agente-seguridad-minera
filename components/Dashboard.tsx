@@ -1,24 +1,38 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { turnoAgente, type EventoAgente, type Mensaje, type Traza } from "@/lib/agent";
 import { cargarContexto, historiaMina, type Contexto, type PuntoMina } from "@/lib/datos";
-import { num, pct } from "@/lib/formato";
 import { NOMBRES_MODELO } from "@/lib/onnx";
 import { explicar, type Contribucion, type Plan } from "@/lib/tools";
 import AgentChat, { type ItemChat } from "./AgentChat";
-import AuditLog, { type EntradaAuditoria } from "./AuditLog";
-import ExplanationPanel from "./ExplanationPanel";
-import IncidenceChart from "./IncidenceChart";
-import MineRanking from "./MineRanking";
+import { type EntradaAuditoria } from "./AuditLog";
+import BarraSuperior from "./BarraSuperior";
+import { LogoAgente } from "./Iconos";
+import MenuLateral, { MENU, type Vista } from "./MenuLateral";
+import MineRanking, { type FiltroRanking } from "./MineRanking";
 import ModelPanel from "./ModelPanel";
-import RiskGauge from "./RiskGauge";
-import ScenarioSimulator from "./ScenarioSimulator";
+import { VistaComoFunciona, VistaPlanes, VistaResumen, VistaTrazas, VistaUnidad } from "./Vistas";
 
 const CLAVE_AUDITORIA = "auditoria-inspecciones-v1";
 let contador = 0;
 const nuevoId = () => `i${Date.now()}-${contador++}`;
+const VISTAS = new Set<string>(MENU.map((m) => m.vista));
+const vistaDeHash = (): Vista | null => {
+  const h = typeof window === "undefined" ? "" : window.location.hash.slice(1);
+  return VISTAS.has(h) ? (h as Vista) : null;
+};
+
+// Pantalla ancha (≥ 1536 px): el agente va como columna fija; si no, como panel flotante.
+const CONSULTA_ANCHA = "(min-width: 1536px)";
+const suscribirAncho = (cb: () => void) => {
+  const mq = window.matchMedia(CONSULTA_ANCHA);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const usePantallaAncha = () =>
+  useSyncExternalStore(suscribirAncho, () => window.matchMedia(CONSULTA_ANCHA).matches, () => true);
 
 function descargarJson(nombre: string, datos: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: "application/json" }));
@@ -37,6 +51,7 @@ export default function Dashboard() {
   const [historia, setHistoria] = useState<PuntoMina[]>([]);
   const [contribPorMina, setContribPorMina] = useState<{ id: string; datos: Contribucion[] } | null>(null);
   const [items, setItems] = useState<ItemChat[]>([]);
+  const [trazas, setTrazas] = useState<Traza[]>([]);
   const [ocupado, setOcupado] = useState(false);
   const [llm, setLlm] = useState<"desconocido" | "en_linea" | "sin_conexion">("desconocido");
   const [modeloLlm, setModeloLlm] = useState<string | null>(null);
@@ -48,9 +63,15 @@ export default function Dashboard() {
       return [];
     }
   });
-  const [panelModelo, setPanelModelo] = useState(false);
+  // Navegación: la vista vive en el hash (#ranking, #unidad…) para que funcionen atrás/adelante y los enlaces.
+  const [vista, setVista] = useState<Vista>(() => vistaDeHash() ?? "resumen");
+  const [menuPlegado, setMenuPlegado] = useState(false);
+  const [menuMovil, setMenuMovil] = useState(false);
+  const ancha = usePantallaAncha();
+  const [agenteVisible, setAgenteVisible] = useState(() => typeof window !== "undefined" && window.matchMedia(CONSULTA_ANCHA).matches);
+  const [rankingPlegado, setRankingPlegado] = useState(false);
+  const [filtroRanking, setFiltroRanking] = useState<{ n: number; f: FiltroRanking }>({ n: 0, f: {} });
   const historial = useRef<Mensaje[]>([]);
-  const trazas = useRef<Traza[]>([]);
 
   useEffect(() => {
     cargarContexto(setPaso)
@@ -60,6 +81,31 @@ export default function Dashboard() {
       })
       .catch((e) => setErrorCarga(e instanceof Error ? e.message : String(e)));
   }, []);
+
+  useEffect(() => {
+    const alCambiar = () => setVista(vistaDeHash() ?? "resumen");
+    window.addEventListener("hashchange", alCambiar);
+    return () => window.removeEventListener("hashchange", alCambiar);
+  }, []);
+
+  const ir = useCallback((v: Vista) => {
+    setVista(v);
+    if (window.location.hash !== `#${v}`) history.pushState(null, "", `#${v}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  const irMina = useCallback(
+    (id: string) => {
+      setSeleccion(id);
+      ir("unidad");
+    },
+    [ir],
+  );
+
+  const irRanking = (f: FiltroRanking) => {
+    setFiltroRanking((x) => ({ n: x.n + 1, f }));
+    ir("ranking");
+  };
 
   const mina = useMemo(() => (ctx && seleccion ? ctx.porId.get(seleccion) ?? null : null), [ctx, seleccion]);
   const contrib = contribPorMina && mina && contribPorMina.id === mina.mine_id ? contribPorMina.datos : null;
@@ -101,7 +147,7 @@ export default function Dashboard() {
       };
       const r = await turnoAgente(ctx, historial.current, pregunta, onEvento);
       historial.current = r.historial;
-      trazas.current.push(r.traza);
+      setTrazas((ts) => [...ts, r.traza]);
       if (r.traza.modelo_llm) setModeloLlm(r.traza.modelo_llm);
       if (r.traza.error) {
         setLlm("sin_conexion");
@@ -118,6 +164,13 @@ export default function Dashboard() {
 
   const enviar = (texto: string) => conversar(texto, { id: nuevoId(), tipo: "usuario", texto });
 
+  /** Desde cualquier vista: abre el agente (panel o página) y le envía la pregunta. */
+  const preguntar = (texto: string) => {
+    if (ocupado) return;
+    if (vista !== "agente") setAgenteVisible(true);
+    enviar(texto);
+  };
+
   const decidir = (plan: Plan, decision: "APROBADO" | "RECHAZADO", comentario: string) => {
     const entrada: EntradaAuditoria = {
       id: nuevoId(),
@@ -133,19 +186,24 @@ export default function Dashboard() {
     };
     guardarAuditoria([entrada, ...auditoria]);
     setItems((xs) => xs.map((x) => (x.tipo === "plan" && x.plan.plan_id === plan.plan_id ? { ...x, decision } : x)));
-    const traza = trazas.current.find((t) => t.plan_propuesto === plan.plan_id) as Traza & { decision_humana?: unknown };
-    if (traza) traza.decision_humana = entrada;
+    setTrazas((ts) => ts.map((t) => (t.plan_propuesto === plan.plan_id ? { ...t, decision_humana: entrada } : t)));
     const aviso =
       `[Decisión del supervisor] El plan ${plan.plan_id} fue ${decision}` +
       (comentario.trim() ? ` con el comentario: "${comentario.trim()}"` : "") +
-      ". Quedó registrado en el log de auditoría. Confírmalo en una o dos frases.";
+      ". Quedó registrado en el log de auditoría. Confírmalo en una frase con el id del plan, la decisión y el costo de inspecciones; no describas las unidades (tipo, estado, mineral): ya están en la tarjeta del plan.";
     conversar(aviso, { id: nuevoId(), tipo: "sistema", texto: `Plan ${plan.plan_id} ${decision.toLowerCase()} por el supervisor` });
   };
 
   const descargarTraza = (id: string) => {
-    const t = trazas.current.find((x) => x.id === id);
+    const t = trazas.find((x) => x.id === id);
     if (t) descargarJson(`traza_${t.inicio.slice(0, 19).replace(/[:T]/g, "-")}.json`, t);
   };
+  const descargarTodo = () => descargarJson("trazas_sesion.json", trazas);
+
+  const planes = useMemo(
+    () => items.flatMap((x) => (x.tipo === "plan" ? [{ plan: x.plan, decision: x.decision }] : [])),
+    [items],
+  );
 
   if (errorCarga) {
     return (
@@ -179,135 +237,166 @@ export default function Dashboard() {
 
   const m = ctx.metricas;
   const top = ctx.minas[0]?.mine_id ?? "0100003";
+  const anio = ctx.periodoActual.slice(0, 4);
   const sugerencias = [
-    `¿Qué 5 estados tuvieron la mayor tasa de lesiones en ${ctx.periodoActual.slice(0, 4)}?`,
-    `¿Cuál es el riesgo de la mina ${top} y por qué?`,
-    `¿Y si la mina ${top} contrata 50 trabajadores más?`,
+    `¿Qué 5 estados tuvieron la mayor tasa de lesiones en ${anio}?`,
+    `¿Cuál es el riesgo de la mina ${mina?.mine_id ?? top} y por qué?`,
+    `¿Y si la mina ${mina?.mine_id ?? top} contrata 50 trabajadores más?`,
     "Propón un plan de 8 inspecciones para el próximo trimestre",
     "¿Qué riesgo tiene la mina 9999999?",
   ];
-  const tendencia = mina && mina.probPrev !== null ? (mina.prob - mina.probPrev) * 100 : null;
+  const sobreUmbral = ctx.minas.filter((x) => x.prob >= m.umbral).length;
+  const pendientes = planes.filter((p) => !p.decision).length;
 
-  return (
-    <main className="mx-auto max-w-[1880px] px-4 pb-10 pt-5 lg:px-6">
-      <header className="vidrio mb-5 flex flex-wrap items-center justify-between gap-4 px-6 py-4">
-        <div className="flex items-center gap-4">
-          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-[#ff9f0a] to-[#ff453a] text-2xl shadow-lg shadow-orange-500/30">
-            ⛑
-          </div>
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight lg:text-2xl">Priorización de inspecciones de seguridad</h1>
-            <p className="text-sm text-white/55">
-              Datos hasta {ctx.periodoActual} · predicción para {ctx.periodoPredicho} · {num(ctx.minas.length)} unidades
-              activas · {num(ctx.filasGold)} registros mina-trimestre
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="vidrio-suave px-3 py-1.5">
-            Modelo: <b>{NOMBRES_MODELO[m.modelo_elegido]}</b> · umbral <b>{pct(m.umbral, 2)}</b>
-          </span>
-          <span className="vidrio-suave flex items-center gap-2 px-3 py-1.5">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                llm === "sin_conexion" ? "bg-[#ff453a]" : llm === "en_linea" ? "bg-[#30d158]" : "bg-white/40"
-              }`}
-            />
-            LLM {llm === "sin_conexion" ? "sin conexión" : llm === "en_linea" ? "en línea" : "en espera"}
-          </span>
-          <button
-            onClick={() => setPanelModelo(true)}
-            className="rounded-full bg-white px-4 py-1.5 font-medium text-black transition hover:bg-white/85"
-          >
-            Modelos y umbral
-          </button>
-        </div>
-      </header>
+  const chat = (modo: "panel" | "pagina") => (
+    <AgentChat
+      modo={modo}
+      items={items}
+      ocupado={ocupado}
+      llm={llm}
+      modeloLlm={modeloLlm}
+      sugerencias={sugerencias}
+      onEnviar={enviar}
+      onDecidir={decidir}
+      onDescargarTraza={descargarTraza}
+      onDescargarTodo={descargarTodo}
+      onVerMina={irMina}
+      onOcultar={modo === "panel" ? () => setAgenteVisible(false) : undefined}
+    />
+  );
 
-      <div className="grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)_440px]">
+  let contenido;
+  switch (vista) {
+    case "resumen":
+      contenido = (
+        <VistaResumen
+          ctx={ctx}
+          planesPendientes={pendientes}
+          decisiones={auditoria.length}
+          onMina={irMina}
+          onRanking={irRanking}
+          onPreguntar={preguntar}
+        />
+      );
+      break;
+    case "ranking":
+      contenido = (
         <MineRanking
+          key={filtroRanking.n}
+          variante="pagina"
           minas={ctx.minas}
           umbral={m.umbral}
           seleccion={seleccion}
+          onSeleccionar={irMina}
+          filtroInicial={filtroRanking.f}
+        />
+      );
+      break;
+    case "unidad":
+      contenido = mina ? (
+        <VistaUnidad
+          ctx={ctx}
+          mina={mina}
+          historia={historia}
+          contrib={contrib}
+          rankingPlegado={rankingPlegado}
+          onPlegarRanking={setRankingPlegado}
           onSeleccionar={setSeleccion}
+          onPreguntar={preguntar}
         />
-
-        <section className="flex min-w-0 flex-col gap-5">
-          <AnimatePresence mode="wait">
-            {mina && (
-              <motion.div
-                key={mina.mine_id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.25 }}
-                className="vidrio grid gap-6 p-6 lg:grid-cols-[260px_1fr]"
-              >
-                <RiskGauge prob={mina.prob} umbral={m.umbral} />
-                <div className="flex min-w-0 flex-col gap-4">
-                  <div>
-                    <p className="titulo-panel">Unidad seleccionada · #{mina.posicion} del ranking</p>
-                    <h2 className="mt-1 truncate text-3xl font-semibold tracking-tight">{mina.nombre_mina}</h2>
-                    <p className="mt-1 text-white/55">
-                      Mine ID {mina.mine_id} · {mina.estado_eeuu} · {mina.tipo_mina} · {mina.commodity} ·{" "}
-                      {mina.coal_metal === "C" ? "Carbón" : "Metálica / no metálica"}
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    {[
-                      ["Trabajadores", num(mina.features.empleados_prom)],
-                      ["Horas-hombre (trim.)", num(mina.features.horas_trabajadas)],
-                      ["Tasa lesiones 4 trim.", num(mina.features.tasa_lesiones_4t, 2)],
-                      ["Acc. con días perdidos 4 trim.", num(mina.features.accidentes_dp_4t)],
-                    ].map(([k, v]) => (
-                      <div key={k} className="vidrio-suave px-4 py-3">
-                        <p className="text-xs text-white/50">{k}</p>
-                        <p className="tabular mt-1 text-xl font-semibold">{v}</p>
-                      </div>
-                    ))}
-                  </div>
-                  {tendencia !== null && (
-                    <p className="text-sm text-white/60">
-                      Respecto al trimestre anterior el riesgo{" "}
-                      {Math.abs(tendencia) < 0.05 ? (
-                        <b>se mantuvo</b>
-                      ) : (
-                        <b style={{ color: tendencia > 0 ? "#ff453a" : "#30d158" }}>
-                          {tendencia > 0 ? "subió" : "bajó"} {Math.abs(tendencia).toFixed(1)} pp
-                        </b>
-                      )}
-                      . Las tasas son por 200,000 horas-hombre.
-                    </p>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <IncidenceChart historia={historia} sector={ctx.sector} nombre={mina?.nombre_mina ?? ""} />
-
-          <div className="grid gap-5 2xl:grid-cols-2">
-            <ExplanationPanel contribuciones={contrib} />
-            {mina && <ScenarioSimulator key={mina.mine_id} ctx={ctx} mina={mina} />}
-          </div>
-
-          <AuditLog entradas={auditoria} onExportar={() => descargarJson("log_auditoria.json", auditoria)} />
-        </section>
-
-        <AgentChat
-          items={items}
-          ocupado={ocupado}
-          llm={llm}
-          modeloLlm={modeloLlm}
-          sugerencias={sugerencias}
-          onEnviar={enviar}
+      ) : null;
+      break;
+    case "agente":
+      contenido = chat("pagina");
+      break;
+    case "planes":
+      contenido = (
+        <VistaPlanes
+          planes={planes}
+          auditoria={auditoria}
           onDecidir={decidir}
-          onDescargarTraza={descargarTraza}
-          onDescargarTodo={() => descargarJson("trazas_sesion.json", trazas.current)}
+          onExportar={() => descargarJson("log_auditoria.json", auditoria)}
+          onMina={irMina}
+          onPreguntar={preguntar}
         />
+      );
+      break;
+    case "trazas":
+      contenido = <VistaTrazas trazas={trazas} onDescargar={descargarTraza} onDescargarTodo={descargarTodo} />;
+      break;
+    case "modelo":
+      contenido = <ModelPanel metricas={m} verificacion={ctx.verificacion} />;
+      break;
+    case "como-funciona":
+      contenido = <VistaComoFunciona trazas={trazas} modeloLlm={modeloLlm} minaEjemplo={top} anio={anio} onPreguntar={preguntar} />;
+      break;
+  }
+
+  const panelAgente = agenteVisible && vista !== "agente";
+
+  return (
+    <div className="mx-auto flex min-h-screen max-w-[2200px] items-start gap-3 p-3">
+      <MenuLateral
+        vista={vista}
+        onIr={ir}
+        plegado={menuPlegado}
+        onPlegar={() => setMenuPlegado((x) => !x)}
+        abiertoMovil={menuMovil}
+        onCerrarMovil={() => setMenuMovil(false)}
+        contadores={{ ranking: sobreUmbral, planes: pendientes, trazas: trazas.length }}
+        nombreUnidad={mina?.nombre_mina ?? null}
+      />
+
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <BarraSuperior
+          vista={vista}
+          minas={ctx.minas}
+          umbral={m.umbral}
+          modelo={NOMBRES_MODELO[m.modelo_elegido]}
+          periodoActual={ctx.periodoActual}
+          periodoPredicho={ctx.periodoPredicho}
+          llm={llm}
+          agenteVisible={panelAgente || vista === "agente"}
+          ocupado={ocupado}
+          onAbrirMenu={() => setMenuMovil(true)}
+          onIr={ir}
+          onMina={irMina}
+          onAlternarAgente={() => (vista === "agente" ? ir("resumen") : setAgenteVisible((x) => !x))}
+        />
+        <main className="min-w-0 pb-6">
+          <AnimatePresence mode="wait">
+            <motion.div key={vista} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+              {contenido}
+            </motion.div>
+          </AnimatePresence>
+        </main>
       </div>
 
-      <ModelPanel abierto={panelModelo} onCerrar={() => setPanelModelo(false)} metricas={m} verificacion={ctx.verificacion} />
-    </main>
+      {/* Agente: columna fija en pantallas anchas; panel flotante en las demás. */}
+      {panelAgente && ancha && <div className="sticky top-3 w-[400px] shrink-0">{chat("panel")}</div>}
+      <AnimatePresence>
+        {panelAgente && !ancha && (
+          <motion.div
+            className="fixed inset-y-0 right-0 z-40 w-full max-w-[430px] p-3"
+            initial={{ x: 460 }}
+            animate={{ x: 0 }}
+            exit={{ x: 460 }}
+            transition={{ type: "spring", stiffness: 300, damping: 34 }}
+          >
+            <div className="h-full [&>aside]:!bg-[#0d1222]/92">{chat("panel")}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {!panelAgente && vista !== "agente" && (
+        <button
+          onClick={() => setAgenteVisible(true)}
+          className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-4 text-sm font-medium text-black shadow-2xl shadow-black/50 hover:bg-white/90"
+        >
+          <LogoAgente tamano={34} />
+          Agente
+          {ocupado && <span className="h-2 w-2 animate-pulse rounded-full bg-[#0a84ff]" />}
+        </button>
+      )}
+    </div>
   );
 }

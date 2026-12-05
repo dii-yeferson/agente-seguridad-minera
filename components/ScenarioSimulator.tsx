@@ -39,16 +39,12 @@ export default function ScenarioSimulator({ ctx, mina }: { ctx: Contexto; mina: 
   const delta = (prob - mina.prob) * 100;
 
   return (
-    <div className="vidrio p-5">
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="titulo-panel">Simulador de escenarios</p>
-          <p className="text-sm text-white/55">Mueve las variables y el modelo recalcula el riesgo en el navegador</p>
-        </div>
-        <div className="flex items-center gap-4">
+    <div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="text-right">
             <p className="text-xs text-white/50">Actual → escenario</p>
-            <p className="tabular text-2xl font-semibold">
+            <p className="tabular text-[clamp(1.1rem,1.8vw,1.5rem)] font-semibold">
               <span className="text-white/55">{pct(mina.prob)}</span> →{" "}
               <span style={{ color: colorRiesgo(prob, umbral) }}>{pct(prob)}</span>
             </p>

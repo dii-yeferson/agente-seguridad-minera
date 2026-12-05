@@ -16,13 +16,21 @@ export interface EntradaAuditoria {
   beneficio_neto_esperado_soles: number;
 }
 
-export default function AuditLog({ entradas, onExportar }: { entradas: EntradaAuditoria[]; onExportar: () => void }) {
+export default function AuditLog({
+  entradas,
+  onExportar,
+  onMina,
+}: {
+  entradas: EntradaAuditoria[];
+  onExportar: () => void;
+  onMina?: (id: string) => void;
+}) {
   return (
     <div className="vidrio p-5">
       <div className="mb-3 flex items-center justify-between">
         <div>
           <p className="titulo-panel">Log de auditoría</p>
-          <p className="text-sm text-white/55">Cada plan queda registrado solo tras la decisión del supervisor</p>
+          <p className="text-sm text-white/55">Se registra solo tras la decisión del supervisor</p>
         </div>
         <button
           onClick={onExportar}
@@ -54,6 +62,23 @@ export default function AuditLog({ entradas, onExportar }: { entradas: EntradaAu
                     <b>{e.plan_id}</b> · {e.unidades.length} unidades · {e.periodo_objetivo} · inspecciones{" "}
                     {soles(e.costo_inspecciones_soles)} · beneficio esperado {soles(e.beneficio_neto_esperado_soles)}
                     {e.comentario && <span className="block truncate text-white/50">“{e.comentario}”</span>}
+                    {onMina && (
+                      <span className="mt-1.5 flex flex-wrap gap-1">
+                        {e.unidades.map((u) => {
+                          const id = u.split(" · ")[0];
+                          return (
+                            <button
+                              key={u}
+                              onClick={() => onMina(id)}
+                              title={u}
+                              className="max-w-[180px] truncate rounded-full bg-white/[0.07] px-2 py-0.5 text-[11px] text-white/65 hover:bg-white/15 hover:text-white"
+                            >
+                              {u}
+                            </button>
+                          );
+                        })}
+                      </span>
+                    )}
                   </span>
                   <span
                     className={`justify-self-start rounded-full px-3 py-1 text-xs font-semibold md:justify-self-end ${
