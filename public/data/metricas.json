@@ -1,0 +1,2616 @@
+{
+  "modelo_elegido": "regresion_logistica",
+  "umbral": 0.0775,
+  "criterio_eleccion": "empate técnico en métricas y costo (diferencia < 0.2 %); desempate de negocio por interpretabilidad: la regresión logística permite justificar cada inspección con sus coeficientes",
+  "diferencia_costo_validacion_vs_alternativo": 0.00208,
+  "parametros_logistica": {
+    "intercepto": -1.406501776813086,
+    "coeficientes": {
+      "horas_trabajadas": 1.0146255419838746,
+      "empleados_prom": 0.4498517450290994,
+      "tasa_lesiones": 0.030168990467913645,
+      "tasa_lesiones_4t": -0.03276875633213635,
+      "tasa_lesiones_12t": 0.3813048035159565,
+      "accidentes_dp_4t": 0.22262118072830958,
+      "tasa_dp_4t": 0.03391545213004119,
+      "dias_perdidos_4t": -0.059252866803984706,
+      "es_subterranea": 0.05847869740014104,
+      "es_carbon": 0.14562367786639546
+    },
+    "media": {
+      "horas_trabajadas": 7.459505029385937,
+      "empleados_prom": 2.0727251927727006,
+      "tasa_lesiones": 0.15463732419973547,
+      "tasa_lesiones_4t": 0.2950833746191721,
+      "tasa_lesiones_12t": 0.43874120057374055,
+      "accidentes_dp_4t": 0.0871679136687687,
+      "tasa_dp_4t": 0.15174222235848459,
+      "dias_perdidos_4t": 0.31950952472489536,
+      "es_subterranea": 0.03887998436985553,
+      "es_carbon": 0.08550991537289834
+    },
+    "escala": {
+      "horas_trabajadas": 2.114421462285661,
+      "empleados_prom": 1.06405619417718,
+      "tasa_lesiones": 0.670105011665434,
+      "tasa_lesiones_4t": 0.7809543563496065,
+      "tasa_lesiones_12t": 0.8199962840069971,
+      "accidentes_dp_4t": 0.32236776606172535,
+      "tasa_dp_4t": 0.5655989584959951,
+      "dias_perdidos_4t": 1.1706560087081053,
+      "es_subterranea": 0.19330890094678857,
+      "es_carbon": 0.2796389989715636
+    }
+  },
+  "features": [
+    "horas_trabajadas",
+    "empleados_prom",
+    "tasa_lesiones",
+    "tasa_lesiones_4t",
+    "tasa_lesiones_12t",
+    "accidentes_dp_4t",
+    "tasa_dp_4t",
+    "dias_perdidos_4t",
+    "es_subterranea",
+    "es_carbon"
+  ],
+  "features_log1p": [
+    "horas_trabajadas",
+    "empleados_prom",
+    "tasa_lesiones",
+    "tasa_lesiones_4t",
+    "tasa_lesiones_12t",
+    "accidentes_dp_4t",
+    "tasa_dp_4t",
+    "dias_perdidos_4t"
+  ],
+  "onnx": {
+    "input": "input",
+    "output_probabilidades": "probabilities",
+    "columna_positiva": 1
+  },
+  "correccion_prior": {
+    "pi_entrenamiento": 0.032009233363122266,
+    "formula": "p = p_w*pi / (p_w*pi + (1-p_w)*(1-pi)), p_w = salida del ONNX (entrenado con class_weight=balanced)"
+  },
+  "costos": {
+    "costo_inspeccion_soles": 5000,
+    "costo_accidente_soles": 120000,
+    "eficacia_inspeccion": 0.5,
+    "matriz": {
+      "TP": 65000.0,
+      "FP": 5000,
+      "FN": 120000,
+      "TN": 0
+    }
+  },
+  "split": {
+    "entrenamiento": {
+      "periodo": "2016–2021",
+      "filas": 276389,
+      "tasa_positivos": 0.032
+    },
+    "validacion": {
+      "periodo": "2022–2023",
+      "filas": 90184,
+      "tasa_positivos": 0.0301
+    },
+    "prueba": {
+      "periodo": "2024–2026-T2",
+      "filas": 112805,
+      "tasa_positivos": 0.0264
+    }
+  },
+  "modelos": {
+    "regresion_logistica": {
+      "umbral_optimo": 0.0775,
+      "validacion_umbral_0_5": {
+        "umbral": 0.5,
+        "precision": 0.6799,
+        "recall": 0.2272,
+        "f1": 0.3406,
+        "roc_auc": 0.8973,
+        "pr_auc": 0.4152,
+        "matriz_confusion": {
+          "tp": 616,
+          "fp": 290,
+          "fn": 2095,
+          "tn": 87183
+        },
+        "inspecciones": 906,
+        "costo_total_soles": 292890000,
+        "costo_por_mina_trimestre_soles": 3247.69
+      },
+      "validacion_umbral_optimo": {
+        "umbral": 0.0775,
+        "precision": 0.2285,
+        "recall": 0.6282,
+        "f1": 0.3351,
+        "roc_auc": 0.8973,
+        "pr_auc": 0.4152,
+        "matriz_confusion": {
+          "tp": 1703,
+          "fp": 5750,
+          "fn": 1008,
+          "tn": 81723
+        },
+        "inspecciones": 7453,
+        "costo_total_soles": 260405000,
+        "costo_por_mina_trimestre_soles": 2887.49
+      },
+      "prueba_umbral_0_5": {
+        "umbral": 0.5,
+        "precision": 0.6496,
+        "recall": 0.2474,
+        "f1": 0.3583,
+        "roc_auc": 0.8977,
+        "pr_auc": 0.4037,
+        "matriz_confusion": {
+          "tp": 736,
+          "fp": 397,
+          "fn": 2239,
+          "tn": 109433
+        },
+        "inspecciones": 1133,
+        "costo_total_soles": 318505000,
+        "costo_por_mina_trimestre_soles": 2823.5
+      },
+      "prueba_umbral_optimo": {
+        "umbral": 0.0775,
+        "precision": 0.2035,
+        "recall": 0.6138,
+        "f1": 0.3057,
+        "roc_auc": 0.8977,
+        "pr_auc": 0.4037,
+        "matriz_confusion": {
+          "tp": 1826,
+          "fp": 7146,
+          "fn": 1149,
+          "tn": 102684
+        },
+        "inspecciones": 8972,
+        "costo_total_soles": 292300000,
+        "costo_por_mina_trimestre_soles": 2591.2
+      }
+    },
+    "random_forest": {
+      "umbral_optimo": 0.07,
+      "validacion_umbral_0_5": {
+        "umbral": 0.5,
+        "precision": 0.7567,
+        "recall": 0.1985,
+        "f1": 0.3144,
+        "roc_auc": 0.8976,
+        "pr_auc": 0.4141,
+        "matriz_confusion": {
+          "tp": 538,
+          "fp": 173,
+          "fn": 2173,
+          "tn": 87300
+        },
+        "inspecciones": 711,
+        "costo_total_soles": 296595000,
+        "costo_por_mina_trimestre_soles": 3288.78
+      },
+      "validacion_umbral_optimo": {
+        "umbral": 0.07,
+        "precision": 0.2278,
+        "recall": 0.6345,
+        "f1": 0.3353,
+        "roc_auc": 0.8976,
+        "pr_auc": 0.4141,
+        "matriz_confusion": {
+          "tp": 1720,
+          "fp": 5829,
+          "fn": 991,
+          "tn": 81644
+        },
+        "inspecciones": 7549,
+        "costo_total_soles": 259865000,
+        "costo_por_mina_trimestre_soles": 2881.5
+      },
+      "prueba_umbral_0_5": {
+        "umbral": 0.5,
+        "precision": 0.7079,
+        "recall": 0.2134,
+        "f1": 0.328,
+        "roc_auc": 0.898,
+        "pr_auc": 0.3999,
+        "matriz_confusion": {
+          "tp": 635,
+          "fp": 262,
+          "fn": 2340,
+          "tn": 109568
+        },
+        "inspecciones": 897,
+        "costo_total_soles": 323385000,
+        "costo_por_mina_trimestre_soles": 2866.76
+      },
+      "prueba_umbral_optimo": {
+        "umbral": 0.07,
+        "precision": 0.2009,
+        "recall": 0.6239,
+        "f1": 0.3039,
+        "roc_auc": 0.898,
+        "pr_auc": 0.3999,
+        "matriz_confusion": {
+          "tp": 1856,
+          "fp": 7382,
+          "fn": 1119,
+          "tn": 102448
+        },
+        "inspecciones": 9238,
+        "costo_total_soles": 291830000,
+        "costo_por_mina_trimestre_soles": 2587.03
+      }
+    }
+  },
+  "referencias_prueba": {
+    "no_inspeccionar_ninguna": {
+      "inspecciones": 0,
+      "costo_total_soles": 357000000,
+      "recall": 0.0,
+      "matriz_confusion": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 2975,
+        "tn": 109830
+      }
+    },
+    "inspeccionar_todas": {
+      "inspecciones": 112805,
+      "costo_total_soles": 742525000,
+      "recall": 1.0,
+      "matriz_confusion": {
+        "tp": 2975,
+        "fp": 109830,
+        "fn": 0,
+        "tn": 0
+      }
+    },
+    "regla_trimestre_anterior": {
+      "inspecciones": 3169,
+      "costo_total_soles": 316805000,
+      "recall": 0.3139,
+      "matriz_confusion": {
+        "tp": 934,
+        "fp": 2235,
+        "fn": 2041,
+        "tn": 107595
+      }
+    }
+  },
+  "curva_umbral_validacion": {
+    "regresion_logistica": [
+      {
+        "umbral": 0.0,
+        "costo_soles": 613580000,
+        "precision": 0.0301,
+        "recall": 1.0
+      },
+      {
+        "umbral": 0.0025,
+        "costo_soles": 514690000,
+        "precision": 0.0383,
+        "recall": 0.9923
+      },
+      {
+        "umbral": 0.005,
+        "costo_soles": 438285000,
+        "precision": 0.0487,
+        "recall": 0.9764
+      },
+      {
+        "umbral": 0.0075,
+        "costo_soles": 392660000,
+        "precision": 0.0581,
+        "recall": 0.955
+      },
+      {
+        "umbral": 0.01,
+        "costo_soles": 363440000,
+        "precision": 0.0666,
+        "recall": 0.9354
+      },
+      {
+        "umbral": 0.0125,
+        "costo_soles": 343660000,
+        "precision": 0.0742,
+        "recall": 0.9129
+      },
+      {
+        "umbral": 0.015,
+        "costo_soles": 328885000,
+        "precision": 0.0813,
+        "recall": 0.8952
+      },
+      {
+        "umbral": 0.0175,
+        "costo_soles": 316270000,
+        "precision": 0.089,
+        "recall": 0.8786
+      },
+      {
+        "umbral": 0.02,
+        "costo_soles": 306245000,
+        "precision": 0.0964,
+        "recall": 0.8646
+      },
+      {
+        "umbral": 0.0225,
+        "costo_soles": 297935000,
+        "precision": 0.1038,
+        "recall": 0.8536
+      },
+      {
+        "umbral": 0.025,
+        "costo_soles": 291585000,
+        "precision": 0.1108,
+        "recall": 0.8377
+      },
+      {
+        "umbral": 0.0275,
+        "costo_soles": 286215000,
+        "precision": 0.1178,
+        "recall": 0.8222
+      },
+      {
+        "umbral": 0.03,
+        "costo_soles": 282045000,
+        "precision": 0.1242,
+        "recall": 0.8082
+      },
+      {
+        "umbral": 0.0325,
+        "costo_soles": 278540000,
+        "precision": 0.1307,
+        "recall": 0.7934
+      },
+      {
+        "umbral": 0.035,
+        "costo_soles": 275490000,
+        "precision": 0.1371,
+        "recall": 0.7813
+      },
+      {
+        "umbral": 0.0375,
+        "costo_soles": 273010000,
+        "precision": 0.1436,
+        "recall": 0.7665
+      },
+      {
+        "umbral": 0.04,
+        "costo_soles": 271330000,
+        "precision": 0.1494,
+        "recall": 0.7506
+      },
+      {
+        "umbral": 0.0425,
+        "costo_soles": 269695000,
+        "precision": 0.1553,
+        "recall": 0.7377
+      },
+      {
+        "umbral": 0.045,
+        "costo_soles": 268430000,
+        "precision": 0.1609,
+        "recall": 0.7256
+      },
+      {
+        "umbral": 0.0475,
+        "costo_soles": 267180000,
+        "precision": 0.1662,
+        "recall": 0.7167
+      },
+      {
+        "umbral": 0.05,
+        "costo_soles": 265955000,
+        "precision": 0.1723,
+        "recall": 0.7068
+      },
+      {
+        "umbral": 0.0525,
+        "costo_soles": 264840000,
+        "precision": 0.1785,
+        "recall": 0.6975
+      },
+      {
+        "umbral": 0.055,
+        "costo_soles": 263820000,
+        "precision": 0.1843,
+        "recall": 0.6902
+      },
+      {
+        "umbral": 0.0575,
+        "costo_soles": 263520000,
+        "precision": 0.189,
+        "recall": 0.6795
+      },
+      {
+        "umbral": 0.06,
+        "costo_soles": 262800000,
+        "precision": 0.1939,
+        "recall": 0.6739
+      },
+      {
+        "umbral": 0.0625,
+        "costo_soles": 262025000,
+        "precision": 0.1996,
+        "recall": 0.668
+      },
+      {
+        "umbral": 0.065,
+        "costo_soles": 261300000,
+        "precision": 0.2058,
+        "recall": 0.6614
+      },
+      {
+        "umbral": 0.0675,
+        "costo_soles": 260970000,
+        "precision": 0.2107,
+        "recall": 0.6544
+      },
+      {
+        "umbral": 0.07,
+        "costo_soles": 260785000,
+        "precision": 0.2156,
+        "recall": 0.6466
+      },
+      {
+        "umbral": 0.0725,
+        "costo_soles": 260680000,
+        "precision": 0.2198,
+        "recall": 0.64
+      },
+      {
+        "umbral": 0.075,
+        "costo_soles": 260590000,
+        "precision": 0.224,
+        "recall": 0.6337
+      },
+      {
+        "umbral": 0.0775,
+        "costo_soles": 260405000,
+        "precision": 0.2285,
+        "recall": 0.6282
+      },
+      {
+        "umbral": 0.08,
+        "costo_soles": 260460000,
+        "precision": 0.2325,
+        "recall": 0.6215
+      },
+      {
+        "umbral": 0.0825,
+        "costo_soles": 260665000,
+        "precision": 0.2365,
+        "recall": 0.6138
+      },
+      {
+        "umbral": 0.085,
+        "costo_soles": 260910000,
+        "precision": 0.2401,
+        "recall": 0.6064
+      },
+      {
+        "umbral": 0.0875,
+        "costo_soles": 260685000,
+        "precision": 0.2452,
+        "recall": 0.602
+      },
+      {
+        "umbral": 0.09,
+        "costo_soles": 261055000,
+        "precision": 0.2486,
+        "recall": 0.5942
+      },
+      {
+        "umbral": 0.0925,
+        "costo_soles": 261175000,
+        "precision": 0.2524,
+        "recall": 0.5887
+      },
+      {
+        "umbral": 0.095,
+        "costo_soles": 261490000,
+        "precision": 0.2564,
+        "recall": 0.5813
+      },
+      {
+        "umbral": 0.0975,
+        "costo_soles": 261595000,
+        "precision": 0.2607,
+        "recall": 0.5758
+      },
+      {
+        "umbral": 0.1,
+        "costo_soles": 261790000,
+        "precision": 0.2652,
+        "recall": 0.5695
+      },
+      {
+        "umbral": 0.1025,
+        "costo_soles": 261970000,
+        "precision": 0.2693,
+        "recall": 0.564
+      },
+      {
+        "umbral": 0.105,
+        "costo_soles": 261920000,
+        "precision": 0.2742,
+        "recall": 0.5599
+      },
+      {
+        "umbral": 0.1075,
+        "costo_soles": 262220000,
+        "precision": 0.2779,
+        "recall": 0.554
+      },
+      {
+        "umbral": 0.11,
+        "costo_soles": 262285000,
+        "precision": 0.2821,
+        "recall": 0.55
+      },
+      {
+        "umbral": 0.1125,
+        "costo_soles": 262205000,
+        "precision": 0.2872,
+        "recall": 0.5467
+      },
+      {
+        "umbral": 0.115,
+        "costo_soles": 262255000,
+        "precision": 0.2914,
+        "recall": 0.543
+      },
+      {
+        "umbral": 0.1175,
+        "costo_soles": 262125000,
+        "precision": 0.2965,
+        "recall": 0.5404
+      },
+      {
+        "umbral": 0.12,
+        "costo_soles": 262530000,
+        "precision": 0.2989,
+        "recall": 0.5352
+      },
+      {
+        "umbral": 0.1225,
+        "costo_soles": 262625000,
+        "precision": 0.3032,
+        "recall": 0.5315
+      },
+      {
+        "umbral": 0.125,
+        "costo_soles": 262715000,
+        "precision": 0.3065,
+        "recall": 0.5286
+      },
+      {
+        "umbral": 0.1275,
+        "costo_soles": 263000000,
+        "precision": 0.3103,
+        "recall": 0.5238
+      },
+      {
+        "umbral": 0.13,
+        "costo_soles": 263240000,
+        "precision": 0.3143,
+        "recall": 0.5194
+      },
+      {
+        "umbral": 0.1325,
+        "costo_soles": 263400000,
+        "precision": 0.3177,
+        "recall": 0.516
+      },
+      {
+        "umbral": 0.135,
+        "costo_soles": 263700000,
+        "precision": 0.3204,
+        "recall": 0.512
+      },
+      {
+        "umbral": 0.1375,
+        "costo_soles": 264030000,
+        "precision": 0.3235,
+        "recall": 0.5076
+      },
+      {
+        "umbral": 0.14,
+        "costo_soles": 264535000,
+        "precision": 0.326,
+        "recall": 0.502
+      },
+      {
+        "umbral": 0.1425,
+        "costo_soles": 264930000,
+        "precision": 0.3289,
+        "recall": 0.4972
+      },
+      {
+        "umbral": 0.145,
+        "costo_soles": 265060000,
+        "precision": 0.3319,
+        "recall": 0.4947
+      },
+      {
+        "umbral": 0.1475,
+        "costo_soles": 265335000,
+        "precision": 0.3348,
+        "recall": 0.491
+      },
+      {
+        "umbral": 0.15,
+        "costo_soles": 265550000,
+        "precision": 0.3381,
+        "recall": 0.4876
+      },
+      {
+        "umbral": 0.1525,
+        "costo_soles": 265690000,
+        "precision": 0.342,
+        "recall": 0.4847
+      },
+      {
+        "umbral": 0.155,
+        "costo_soles": 266215000,
+        "precision": 0.3448,
+        "recall": 0.4792
+      },
+      {
+        "umbral": 0.1575,
+        "costo_soles": 266615000,
+        "precision": 0.3476,
+        "recall": 0.4747
+      },
+      {
+        "umbral": 0.16,
+        "costo_soles": 266815000,
+        "precision": 0.3507,
+        "recall": 0.4718
+      },
+      {
+        "umbral": 0.1625,
+        "costo_soles": 267060000,
+        "precision": 0.354,
+        "recall": 0.4685
+      },
+      {
+        "umbral": 0.165,
+        "costo_soles": 267190000,
+        "precision": 0.3569,
+        "recall": 0.4662
+      },
+      {
+        "umbral": 0.1675,
+        "costo_soles": 267315000,
+        "precision": 0.3609,
+        "recall": 0.4637
+      },
+      {
+        "umbral": 0.17,
+        "costo_soles": 267660000,
+        "precision": 0.3633,
+        "recall": 0.46
+      },
+      {
+        "umbral": 0.1725,
+        "costo_soles": 267995000,
+        "precision": 0.3651,
+        "recall": 0.4567
+      },
+      {
+        "umbral": 0.175,
+        "costo_soles": 268295000,
+        "precision": 0.3687,
+        "recall": 0.453
+      },
+      {
+        "umbral": 0.1775,
+        "costo_soles": 268350000,
+        "precision": 0.3716,
+        "recall": 0.4515
+      },
+      {
+        "umbral": 0.18,
+        "costo_soles": 268500000,
+        "precision": 0.3756,
+        "recall": 0.4489
+      },
+      {
+        "umbral": 0.1825,
+        "costo_soles": 268745000,
+        "precision": 0.3786,
+        "recall": 0.446
+      },
+      {
+        "umbral": 0.185,
+        "costo_soles": 268885000,
+        "precision": 0.382,
+        "recall": 0.4437
+      },
+      {
+        "umbral": 0.1875,
+        "costo_soles": 269265000,
+        "precision": 0.3842,
+        "recall": 0.4401
+      },
+      {
+        "umbral": 0.19,
+        "costo_soles": 269565000,
+        "precision": 0.3873,
+        "recall": 0.4367
+      },
+      {
+        "umbral": 0.1925,
+        "costo_soles": 269700000,
+        "precision": 0.3899,
+        "recall": 0.4349
+      },
+      {
+        "umbral": 0.195,
+        "costo_soles": 269945000,
+        "precision": 0.3921,
+        "recall": 0.4323
+      },
+      {
+        "umbral": 0.1975,
+        "costo_soles": 270210000,
+        "precision": 0.3951,
+        "recall": 0.4294
+      },
+      {
+        "umbral": 0.2,
+        "costo_soles": 270360000,
+        "precision": 0.3988,
+        "recall": 0.4271
+      },
+      {
+        "umbral": 0.21,
+        "costo_soles": 271480000,
+        "precision": 0.4132,
+        "recall": 0.4146
+      },
+      {
+        "umbral": 0.22,
+        "costo_soles": 272130000,
+        "precision": 0.4277,
+        "recall": 0.4061
+      },
+      {
+        "umbral": 0.23,
+        "costo_soles": 273195000,
+        "precision": 0.4395,
+        "recall": 0.3954
+      },
+      {
+        "umbral": 0.24,
+        "costo_soles": 274000000,
+        "precision": 0.4514,
+        "recall": 0.3869
+      },
+      {
+        "umbral": 0.25,
+        "costo_soles": 274755000,
+        "precision": 0.4624,
+        "recall": 0.3792
+      },
+      {
+        "umbral": 0.26,
+        "costo_soles": 275655000,
+        "precision": 0.4725,
+        "recall": 0.3707
+      },
+      {
+        "umbral": 0.27,
+        "costo_soles": 276160000,
+        "precision": 0.4858,
+        "recall": 0.3648
+      },
+      {
+        "umbral": 0.28,
+        "costo_soles": 276770000,
+        "precision": 0.4974,
+        "recall": 0.3585
+      },
+      {
+        "umbral": 0.29,
+        "costo_soles": 277335000,
+        "precision": 0.5072,
+        "recall": 0.353
+      },
+      {
+        "umbral": 0.3,
+        "costo_soles": 278605000,
+        "precision": 0.5147,
+        "recall": 0.3427
+      },
+      {
+        "umbral": 0.31,
+        "costo_soles": 279420000,
+        "precision": 0.523,
+        "recall": 0.3357
+      },
+      {
+        "umbral": 0.32,
+        "costo_soles": 279840000,
+        "precision": 0.5345,
+        "recall": 0.3312
+      },
+      {
+        "umbral": 0.33,
+        "costo_soles": 280475000,
+        "precision": 0.5461,
+        "recall": 0.3253
+      },
+      {
+        "umbral": 0.34,
+        "costo_soles": 281065000,
+        "precision": 0.5546,
+        "recall": 0.3202
+      },
+      {
+        "umbral": 0.35,
+        "costo_soles": 281600000,
+        "precision": 0.564,
+        "recall": 0.3154
+      },
+      {
+        "umbral": 0.36,
+        "costo_soles": 282605000,
+        "precision": 0.5733,
+        "recall": 0.3073
+      },
+      {
+        "umbral": 0.37,
+        "costo_soles": 282975000,
+        "precision": 0.5807,
+        "recall": 0.3039
+      },
+      {
+        "umbral": 0.38,
+        "costo_soles": 283815000,
+        "precision": 0.5923,
+        "recall": 0.2969
+      },
+      {
+        "umbral": 0.39,
+        "costo_soles": 285080000,
+        "precision": 0.5945,
+        "recall": 0.2877
+      },
+      {
+        "umbral": 0.4,
+        "costo_soles": 285735000,
+        "precision": 0.6008,
+        "recall": 0.2826
+      },
+      {
+        "umbral": 0.41,
+        "costo_soles": 286305000,
+        "precision": 0.6107,
+        "recall": 0.2778
+      },
+      {
+        "umbral": 0.42,
+        "costo_soles": 287105000,
+        "precision": 0.619,
+        "recall": 0.2715
+      },
+      {
+        "umbral": 0.43,
+        "costo_soles": 287805000,
+        "precision": 0.6275,
+        "recall": 0.266
+      },
+      {
+        "umbral": 0.44,
+        "costo_soles": 288875000,
+        "precision": 0.6301,
+        "recall": 0.2582
+      },
+      {
+        "umbral": 0.45,
+        "costo_soles": 289430000,
+        "precision": 0.6382,
+        "recall": 0.2538
+      },
+      {
+        "umbral": 0.46,
+        "costo_soles": 290065000,
+        "precision": 0.6435,
+        "recall": 0.249
+      },
+      {
+        "umbral": 0.47,
+        "costo_soles": 290895000,
+        "precision": 0.6508,
+        "recall": 0.2427
+      },
+      {
+        "umbral": 0.48,
+        "costo_soles": 291565000,
+        "precision": 0.6592,
+        "recall": 0.2376
+      },
+      {
+        "umbral": 0.49,
+        "costo_soles": 292235000,
+        "precision": 0.6681,
+        "recall": 0.2324
+      },
+      {
+        "umbral": 0.5,
+        "costo_soles": 292890000,
+        "precision": 0.6799,
+        "recall": 0.2272
+      },
+      {
+        "umbral": 0.51,
+        "costo_soles": 293240000,
+        "precision": 0.6909,
+        "recall": 0.2243
+      },
+      {
+        "umbral": 0.52,
+        "costo_soles": 293760000,
+        "precision": 0.7007,
+        "recall": 0.2202
+      },
+      {
+        "umbral": 0.53,
+        "costo_soles": 294285000,
+        "precision": 0.7103,
+        "recall": 0.2162
+      },
+      {
+        "umbral": 0.54,
+        "costo_soles": 294525000,
+        "precision": 0.7241,
+        "recall": 0.2139
+      },
+      {
+        "umbral": 0.55,
+        "costo_soles": 295120000,
+        "precision": 0.732,
+        "recall": 0.2095
+      },
+      {
+        "umbral": 0.56,
+        "costo_soles": 295495000,
+        "precision": 0.7417,
+        "recall": 0.2066
+      },
+      {
+        "umbral": 0.57,
+        "costo_soles": 295730000,
+        "precision": 0.748,
+        "recall": 0.2047
+      },
+      {
+        "umbral": 0.58,
+        "costo_soles": 296405000,
+        "precision": 0.7517,
+        "recall": 0.1999
+      },
+      {
+        "umbral": 0.59,
+        "costo_soles": 297035000,
+        "precision": 0.7539,
+        "recall": 0.1955
+      },
+      {
+        "umbral": 0.6,
+        "costo_soles": 297475000,
+        "precision": 0.7628,
+        "recall": 0.1922
+      },
+      {
+        "umbral": 0.61,
+        "costo_soles": 298100000,
+        "precision": 0.7666,
+        "recall": 0.1878
+      },
+      {
+        "umbral": 0.62,
+        "costo_soles": 298630000,
+        "precision": 0.7806,
+        "recall": 0.1837
+      },
+      {
+        "umbral": 0.63,
+        "costo_soles": 299240000,
+        "precision": 0.789,
+        "recall": 0.1793
+      },
+      {
+        "umbral": 0.64,
+        "costo_soles": 299845000,
+        "precision": 0.7993,
+        "recall": 0.1748
+      },
+      {
+        "umbral": 0.65,
+        "costo_soles": 300435000,
+        "precision": 0.8148,
+        "recall": 0.1704
+      },
+      {
+        "umbral": 0.66,
+        "costo_soles": 301485000,
+        "precision": 0.8231,
+        "recall": 0.163
+      },
+      {
+        "umbral": 0.67,
+        "costo_soles": 302585000,
+        "precision": 0.8337,
+        "recall": 0.1553
+      },
+      {
+        "umbral": 0.68,
+        "costo_soles": 303580000,
+        "precision": 0.8445,
+        "recall": 0.1483
+      },
+      {
+        "umbral": 0.69,
+        "costo_soles": 304055000,
+        "precision": 0.8488,
+        "recall": 0.145
+      },
+      {
+        "umbral": 0.7,
+        "costo_soles": 305025000,
+        "precision": 0.8503,
+        "recall": 0.1383
+      },
+      {
+        "umbral": 0.71,
+        "costo_soles": 305590000,
+        "precision": 0.8626,
+        "recall": 0.1343
+      },
+      {
+        "umbral": 0.72,
+        "costo_soles": 306130000,
+        "precision": 0.8634,
+        "recall": 0.1306
+      },
+      {
+        "umbral": 0.73,
+        "costo_soles": 306945000,
+        "precision": 0.8626,
+        "recall": 0.125
+      },
+      {
+        "umbral": 0.74,
+        "costo_soles": 307395000,
+        "precision": 0.88,
+        "recall": 0.1217
+      },
+      {
+        "umbral": 0.75,
+        "costo_soles": 308095000,
+        "precision": 0.883,
+        "recall": 0.1169
+      },
+      {
+        "umbral": 0.76,
+        "costo_soles": 308910000,
+        "precision": 0.883,
+        "recall": 0.1114
+      },
+      {
+        "umbral": 0.77,
+        "costo_soles": 309490000,
+        "precision": 0.8926,
+        "recall": 0.1073
+      },
+      {
+        "umbral": 0.78,
+        "costo_soles": 309730000,
+        "precision": 0.9108,
+        "recall": 0.1055
+      },
+      {
+        "umbral": 0.79,
+        "costo_soles": 310270000,
+        "precision": 0.9139,
+        "recall": 0.1018
+      },
+      {
+        "umbral": 0.8,
+        "costo_soles": 311015000,
+        "precision": 0.9258,
+        "recall": 0.0966
+      },
+      {
+        "umbral": 0.81,
+        "costo_soles": 311445000,
+        "precision": 0.9304,
+        "recall": 0.0937
+      },
+      {
+        "umbral": 0.82,
+        "costo_soles": 312365000,
+        "precision": 0.9368,
+        "recall": 0.0874
+      },
+      {
+        "umbral": 0.83,
+        "costo_soles": 313080000,
+        "precision": 0.9333,
+        "recall": 0.0826
+      },
+      {
+        "umbral": 0.84,
+        "costo_soles": 313725000,
+        "precision": 0.9422,
+        "recall": 0.0782
+      },
+      {
+        "umbral": 0.85,
+        "costo_soles": 314595000,
+        "precision": 0.9469,
+        "recall": 0.0723
+      },
+      {
+        "umbral": 0.86,
+        "costo_soles": 315525000,
+        "precision": 0.9471,
+        "recall": 0.066
+      },
+      {
+        "umbral": 0.87,
+        "costo_soles": 316290000,
+        "precision": 0.9483,
+        "recall": 0.0609
+      },
+      {
+        "umbral": 0.88,
+        "costo_soles": 317160000,
+        "precision": 0.9551,
+        "recall": 0.055
+      },
+      {
+        "umbral": 0.89,
+        "costo_soles": 317535000,
+        "precision": 0.966,
+        "recall": 0.0524
+      },
+      {
+        "umbral": 0.9,
+        "costo_soles": 318625000,
+        "precision": 0.976,
+        "recall": 0.045
+      },
+      {
+        "umbral": 0.91,
+        "costo_soles": 319490000,
+        "precision": 1.0,
+        "recall": 0.0391
+      },
+      {
+        "umbral": 0.92,
+        "costo_soles": 320040000,
+        "precision": 1.0,
+        "recall": 0.0354
+      },
+      {
+        "umbral": 0.93,
+        "costo_soles": 320645000,
+        "precision": 1.0,
+        "recall": 0.0314
+      },
+      {
+        "umbral": 0.94,
+        "costo_soles": 321415000,
+        "precision": 1.0,
+        "recall": 0.0262
+      },
+      {
+        "umbral": 0.95,
+        "costo_soles": 322350000,
+        "precision": 1.0,
+        "recall": 0.0199
+      },
+      {
+        "umbral": 0.96,
+        "costo_soles": 323065000,
+        "precision": 1.0,
+        "recall": 0.0151
+      },
+      {
+        "umbral": 0.97,
+        "costo_soles": 323945000,
+        "precision": 1.0,
+        "recall": 0.0092
+      },
+      {
+        "umbral": 0.98,
+        "costo_soles": 324825000,
+        "precision": 1.0,
+        "recall": 0.0033
+      },
+      {
+        "umbral": 0.99,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      {
+        "umbral": 1.0,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      }
+    ],
+    "random_forest": [
+      {
+        "umbral": 0.0,
+        "costo_soles": 613580000,
+        "precision": 0.0301,
+        "recall": 1.0
+      },
+      {
+        "umbral": 0.0025,
+        "costo_soles": 510765000,
+        "precision": 0.0388,
+        "recall": 0.9919
+      },
+      {
+        "umbral": 0.005,
+        "costo_soles": 432590000,
+        "precision": 0.0497,
+        "recall": 0.9753
+      },
+      {
+        "umbral": 0.0075,
+        "costo_soles": 392645000,
+        "precision": 0.0582,
+        "recall": 0.9565
+      },
+      {
+        "umbral": 0.01,
+        "costo_soles": 366575000,
+        "precision": 0.0656,
+        "recall": 0.9414
+      },
+      {
+        "umbral": 0.0125,
+        "costo_soles": 337315000,
+        "precision": 0.0771,
+        "recall": 0.9059
+      },
+      {
+        "umbral": 0.015,
+        "costo_soles": 322010000,
+        "precision": 0.0853,
+        "recall": 0.8901
+      },
+      {
+        "umbral": 0.0175,
+        "costo_soles": 315815000,
+        "precision": 0.0893,
+        "recall": 0.8812
+      },
+      {
+        "umbral": 0.02,
+        "costo_soles": 307185000,
+        "precision": 0.0956,
+        "recall": 0.8665
+      },
+      {
+        "umbral": 0.0225,
+        "costo_soles": 300175000,
+        "precision": 0.1017,
+        "recall": 0.8547
+      },
+      {
+        "umbral": 0.025,
+        "costo_soles": 289930000,
+        "precision": 0.1128,
+        "recall": 0.8322
+      },
+      {
+        "umbral": 0.0275,
+        "costo_soles": 283360000,
+        "precision": 0.1221,
+        "recall": 0.8126
+      },
+      {
+        "umbral": 0.03,
+        "costo_soles": 277775000,
+        "precision": 0.1326,
+        "recall": 0.7864
+      },
+      {
+        "umbral": 0.0325,
+        "costo_soles": 274310000,
+        "precision": 0.1408,
+        "recall": 0.7687
+      },
+      {
+        "umbral": 0.035,
+        "costo_soles": 272965000,
+        "precision": 0.1455,
+        "recall": 0.7536
+      },
+      {
+        "umbral": 0.0375,
+        "costo_soles": 271370000,
+        "precision": 0.1509,
+        "recall": 0.7407
+      },
+      {
+        "umbral": 0.04,
+        "costo_soles": 269200000,
+        "precision": 0.1579,
+        "recall": 0.7304
+      },
+      {
+        "umbral": 0.0425,
+        "costo_soles": 267505000,
+        "precision": 0.1642,
+        "recall": 0.7215
+      },
+      {
+        "umbral": 0.045,
+        "costo_soles": 266555000,
+        "precision": 0.1693,
+        "recall": 0.7115
+      },
+      {
+        "umbral": 0.0475,
+        "costo_soles": 265490000,
+        "precision": 0.1759,
+        "recall": 0.699
+      },
+      {
+        "umbral": 0.05,
+        "costo_soles": 264510000,
+        "precision": 0.1825,
+        "recall": 0.6879
+      },
+      {
+        "umbral": 0.0525,
+        "costo_soles": 263270000,
+        "precision": 0.1895,
+        "recall": 0.6809
+      },
+      {
+        "umbral": 0.055,
+        "costo_soles": 262535000,
+        "precision": 0.1952,
+        "recall": 0.6736
+      },
+      {
+        "umbral": 0.0575,
+        "costo_soles": 262165000,
+        "precision": 0.2002,
+        "recall": 0.6651
+      },
+      {
+        "umbral": 0.06,
+        "costo_soles": 261860000,
+        "precision": 0.205,
+        "recall": 0.6573
+      },
+      {
+        "umbral": 0.0625,
+        "costo_soles": 261525000,
+        "precision": 0.21,
+        "recall": 0.6503
+      },
+      {
+        "umbral": 0.065,
+        "costo_soles": 260905000,
+        "precision": 0.2156,
+        "recall": 0.6455
+      },
+      {
+        "umbral": 0.0675,
+        "costo_soles": 260385000,
+        "precision": 0.2217,
+        "recall": 0.6396
+      },
+      {
+        "umbral": 0.07,
+        "costo_soles": 259865000,
+        "precision": 0.2278,
+        "recall": 0.6345
+      },
+      {
+        "umbral": 0.0725,
+        "costo_soles": 260045000,
+        "precision": 0.2322,
+        "recall": 0.626
+      },
+      {
+        "umbral": 0.075,
+        "costo_soles": 260225000,
+        "precision": 0.2365,
+        "recall": 0.6179
+      },
+      {
+        "umbral": 0.0775,
+        "costo_soles": 260275000,
+        "precision": 0.2418,
+        "recall": 0.6101
+      },
+      {
+        "umbral": 0.08,
+        "costo_soles": 260655000,
+        "precision": 0.246,
+        "recall": 0.6013
+      },
+      {
+        "umbral": 0.0825,
+        "costo_soles": 261260000,
+        "precision": 0.2495,
+        "recall": 0.5913
+      },
+      {
+        "umbral": 0.085,
+        "costo_soles": 261630000,
+        "precision": 0.2539,
+        "recall": 0.5828
+      },
+      {
+        "umbral": 0.0875,
+        "costo_soles": 261410000,
+        "precision": 0.2602,
+        "recall": 0.578
+      },
+      {
+        "umbral": 0.09,
+        "costo_soles": 261510000,
+        "precision": 0.2666,
+        "recall": 0.5706
+      },
+      {
+        "umbral": 0.0925,
+        "costo_soles": 261575000,
+        "precision": 0.2727,
+        "recall": 0.5644
+      },
+      {
+        "umbral": 0.095,
+        "costo_soles": 261515000,
+        "precision": 0.2791,
+        "recall": 0.5592
+      },
+      {
+        "umbral": 0.0975,
+        "costo_soles": 262265000,
+        "precision": 0.2837,
+        "recall": 0.5489
+      },
+      {
+        "umbral": 0.1,
+        "costo_soles": 262780000,
+        "precision": 0.2884,
+        "recall": 0.5408
+      },
+      {
+        "umbral": 0.1025,
+        "costo_soles": 263350000,
+        "precision": 0.2937,
+        "recall": 0.5319
+      },
+      {
+        "umbral": 0.105,
+        "costo_soles": 263670000,
+        "precision": 0.2987,
+        "recall": 0.5256
+      },
+      {
+        "umbral": 0.1075,
+        "costo_soles": 263900000,
+        "precision": 0.3047,
+        "recall": 0.5197
+      },
+      {
+        "umbral": 0.11,
+        "costo_soles": 263920000,
+        "precision": 0.3097,
+        "recall": 0.5164
+      },
+      {
+        "umbral": 0.1125,
+        "costo_soles": 264670000,
+        "precision": 0.3134,
+        "recall": 0.5079
+      },
+      {
+        "umbral": 0.115,
+        "costo_soles": 264845000,
+        "precision": 0.3179,
+        "recall": 0.5039
+      },
+      {
+        "umbral": 0.1175,
+        "costo_soles": 265170000,
+        "precision": 0.3224,
+        "recall": 0.4987
+      },
+      {
+        "umbral": 0.12,
+        "costo_soles": 265230000,
+        "precision": 0.3284,
+        "recall": 0.495
+      },
+      {
+        "umbral": 0.1225,
+        "costo_soles": 265535000,
+        "precision": 0.333,
+        "recall": 0.4902
+      },
+      {
+        "umbral": 0.125,
+        "costo_soles": 265945000,
+        "precision": 0.336,
+        "recall": 0.4854
+      },
+      {
+        "umbral": 0.1275,
+        "costo_soles": 266500000,
+        "precision": 0.3381,
+        "recall": 0.4799
+      },
+      {
+        "umbral": 0.13,
+        "costo_soles": 266825000,
+        "precision": 0.342,
+        "recall": 0.4755
+      },
+      {
+        "umbral": 0.1325,
+        "costo_soles": 267370000,
+        "precision": 0.3454,
+        "recall": 0.4696
+      },
+      {
+        "umbral": 0.135,
+        "costo_soles": 267485000,
+        "precision": 0.3492,
+        "recall": 0.467
+      },
+      {
+        "umbral": 0.1375,
+        "costo_soles": 267600000,
+        "precision": 0.3533,
+        "recall": 0.4644
+      },
+      {
+        "umbral": 0.14,
+        "costo_soles": 267610000,
+        "precision": 0.3586,
+        "recall": 0.4622
+      },
+      {
+        "umbral": 0.1425,
+        "costo_soles": 267900000,
+        "precision": 0.3632,
+        "recall": 0.4581
+      },
+      {
+        "umbral": 0.145,
+        "costo_soles": 268370000,
+        "precision": 0.368,
+        "recall": 0.4526
+      },
+      {
+        "umbral": 0.1475,
+        "costo_soles": 268620000,
+        "precision": 0.3718,
+        "recall": 0.4493
+      },
+      {
+        "umbral": 0.15,
+        "costo_soles": 268675000,
+        "precision": 0.377,
+        "recall": 0.4471
+      },
+      {
+        "umbral": 0.1525,
+        "costo_soles": 268875000,
+        "precision": 0.3823,
+        "recall": 0.4437
+      },
+      {
+        "umbral": 0.155,
+        "costo_soles": 269270000,
+        "precision": 0.3864,
+        "recall": 0.4393
+      },
+      {
+        "umbral": 0.1575,
+        "costo_soles": 269655000,
+        "precision": 0.3898,
+        "recall": 0.4353
+      },
+      {
+        "umbral": 0.16,
+        "costo_soles": 269880000,
+        "precision": 0.3951,
+        "recall": 0.4319
+      },
+      {
+        "umbral": 0.1625,
+        "costo_soles": 270075000,
+        "precision": 0.4001,
+        "recall": 0.429
+      },
+      {
+        "umbral": 0.165,
+        "costo_soles": 270230000,
+        "precision": 0.4037,
+        "recall": 0.4268
+      },
+      {
+        "umbral": 0.1675,
+        "costo_soles": 270705000,
+        "precision": 0.4078,
+        "recall": 0.422
+      },
+      {
+        "umbral": 0.17,
+        "costo_soles": 270760000,
+        "precision": 0.4118,
+        "recall": 0.4205
+      },
+      {
+        "umbral": 0.1725,
+        "costo_soles": 270915000,
+        "precision": 0.4173,
+        "recall": 0.4179
+      },
+      {
+        "umbral": 0.175,
+        "costo_soles": 271285000,
+        "precision": 0.4223,
+        "recall": 0.4139
+      },
+      {
+        "umbral": 0.1775,
+        "costo_soles": 271820000,
+        "precision": 0.4252,
+        "recall": 0.4091
+      },
+      {
+        "umbral": 0.18,
+        "costo_soles": 272020000,
+        "precision": 0.4298,
+        "recall": 0.4065
+      },
+      {
+        "umbral": 0.1825,
+        "costo_soles": 272165000,
+        "precision": 0.4347,
+        "recall": 0.4043
+      },
+      {
+        "umbral": 0.185,
+        "costo_soles": 272445000,
+        "precision": 0.4385,
+        "recall": 0.4013
+      },
+      {
+        "umbral": 0.1875,
+        "costo_soles": 272760000,
+        "precision": 0.4412,
+        "recall": 0.3984
+      },
+      {
+        "umbral": 0.19,
+        "costo_soles": 273175000,
+        "precision": 0.4438,
+        "recall": 0.3947
+      },
+      {
+        "umbral": 0.1925,
+        "costo_soles": 273755000,
+        "precision": 0.4458,
+        "recall": 0.3899
+      },
+      {
+        "umbral": 0.195,
+        "costo_soles": 274105000,
+        "precision": 0.4492,
+        "recall": 0.3866
+      },
+      {
+        "umbral": 0.1975,
+        "costo_soles": 274640000,
+        "precision": 0.4532,
+        "recall": 0.3818
+      },
+      {
+        "umbral": 0.2,
+        "costo_soles": 275015000,
+        "precision": 0.4558,
+        "recall": 0.3785
+      },
+      {
+        "umbral": 0.21,
+        "costo_soles": 276020000,
+        "precision": 0.4739,
+        "recall": 0.3678
+      },
+      {
+        "umbral": 0.22,
+        "costo_soles": 277205000,
+        "precision": 0.4881,
+        "recall": 0.3567
+      },
+      {
+        "umbral": 0.23,
+        "costo_soles": 277820000,
+        "precision": 0.5026,
+        "recall": 0.3501
+      },
+      {
+        "umbral": 0.24,
+        "costo_soles": 278900000,
+        "precision": 0.5151,
+        "recall": 0.3405
+      },
+      {
+        "umbral": 0.25,
+        "costo_soles": 280070000,
+        "precision": 0.5264,
+        "recall": 0.3305
+      },
+      {
+        "umbral": 0.26,
+        "costo_soles": 280630000,
+        "precision": 0.5392,
+        "recall": 0.325
+      },
+      {
+        "umbral": 0.27,
+        "costo_soles": 281600000,
+        "precision": 0.5492,
+        "recall": 0.3169
+      },
+      {
+        "umbral": 0.28,
+        "costo_soles": 282555000,
+        "precision": 0.5576,
+        "recall": 0.3091
+      },
+      {
+        "umbral": 0.29,
+        "costo_soles": 283310000,
+        "precision": 0.5702,
+        "recall": 0.3025
+      },
+      {
+        "umbral": 0.3,
+        "costo_soles": 283820000,
+        "precision": 0.5831,
+        "recall": 0.2977
+      },
+      {
+        "umbral": 0.31,
+        "costo_soles": 284635000,
+        "precision": 0.5882,
+        "recall": 0.2914
+      },
+      {
+        "umbral": 0.32,
+        "costo_soles": 285360000,
+        "precision": 0.602,
+        "recall": 0.2851
+      },
+      {
+        "umbral": 0.33,
+        "costo_soles": 286650000,
+        "precision": 0.6125,
+        "recall": 0.2752
+      },
+      {
+        "umbral": 0.34,
+        "costo_soles": 287365000,
+        "precision": 0.6245,
+        "recall": 0.2693
+      },
+      {
+        "umbral": 0.35,
+        "costo_soles": 288010000,
+        "precision": 0.6336,
+        "recall": 0.2641
+      },
+      {
+        "umbral": 0.36,
+        "costo_soles": 288800000,
+        "precision": 0.6387,
+        "recall": 0.2582
+      },
+      {
+        "umbral": 0.37,
+        "costo_soles": 289600000,
+        "precision": 0.6492,
+        "recall": 0.2519
+      },
+      {
+        "umbral": 0.38,
+        "costo_soles": 290315000,
+        "precision": 0.6581,
+        "recall": 0.2464
+      },
+      {
+        "umbral": 0.39,
+        "costo_soles": 290755000,
+        "precision": 0.6694,
+        "recall": 0.2427
+      },
+      {
+        "umbral": 0.4,
+        "costo_soles": 291415000,
+        "precision": 0.68,
+        "recall": 0.2376
+      },
+      {
+        "umbral": 0.41,
+        "costo_soles": 292315000,
+        "precision": 0.6872,
+        "recall": 0.2309
+      },
+      {
+        "umbral": 0.42,
+        "costo_soles": 292970000,
+        "precision": 0.6919,
+        "recall": 0.2261
+      },
+      {
+        "umbral": 0.43,
+        "costo_soles": 293510000,
+        "precision": 0.6984,
+        "recall": 0.2221
+      },
+      {
+        "umbral": 0.44,
+        "costo_soles": 294060000,
+        "precision": 0.7036,
+        "recall": 0.218
+      },
+      {
+        "umbral": 0.45,
+        "costo_soles": 294595000,
+        "precision": 0.7117,
+        "recall": 0.2139
+      },
+      {
+        "umbral": 0.46,
+        "costo_soles": 295145000,
+        "precision": 0.7175,
+        "recall": 0.2099
+      },
+      {
+        "umbral": 0.47,
+        "costo_soles": 295590000,
+        "precision": 0.7235,
+        "recall": 0.2066
+      },
+      {
+        "umbral": 0.48,
+        "costo_soles": 295990000,
+        "precision": 0.7386,
+        "recall": 0.2032
+      },
+      {
+        "umbral": 0.49,
+        "costo_soles": 296055000,
+        "precision": 0.7469,
+        "recall": 0.2025
+      },
+      {
+        "umbral": 0.5,
+        "costo_soles": 296595000,
+        "precision": 0.7567,
+        "recall": 0.1985
+      },
+      {
+        "umbral": 0.51,
+        "costo_soles": 297200000,
+        "precision": 0.7645,
+        "recall": 0.194
+      },
+      {
+        "umbral": 0.52,
+        "costo_soles": 297755000,
+        "precision": 0.7721,
+        "recall": 0.19
+      },
+      {
+        "umbral": 0.53,
+        "costo_soles": 298195000,
+        "precision": 0.7821,
+        "recall": 0.1866
+      },
+      {
+        "umbral": 0.54,
+        "costo_soles": 298875000,
+        "precision": 0.7863,
+        "recall": 0.1819
+      },
+      {
+        "umbral": 0.55,
+        "costo_soles": 299340000,
+        "precision": 0.7908,
+        "recall": 0.1785
+      },
+      {
+        "umbral": 0.56,
+        "costo_soles": 299575000,
+        "precision": 0.7997,
+        "recall": 0.1767
+      },
+      {
+        "umbral": 0.57,
+        "costo_soles": 300180000,
+        "precision": 0.8108,
+        "recall": 0.1723
+      },
+      {
+        "umbral": 0.58,
+        "costo_soles": 300590000,
+        "precision": 0.8167,
+        "recall": 0.1693
+      },
+      {
+        "umbral": 0.59,
+        "costo_soles": 301055000,
+        "precision": 0.8227,
+        "recall": 0.166
+      },
+      {
+        "umbral": 0.6,
+        "costo_soles": 301465000,
+        "precision": 0.8293,
+        "recall": 0.163
+      },
+      {
+        "umbral": 0.61,
+        "costo_soles": 302195000,
+        "precision": 0.8376,
+        "recall": 0.1579
+      },
+      {
+        "umbral": 0.62,
+        "costo_soles": 303090000,
+        "precision": 0.8457,
+        "recall": 0.1516
+      },
+      {
+        "umbral": 0.63,
+        "costo_soles": 303555000,
+        "precision": 0.8535,
+        "recall": 0.1483
+      },
+      {
+        "umbral": 0.64,
+        "costo_soles": 303930000,
+        "precision": 0.855,
+        "recall": 0.1457
+      },
+      {
+        "umbral": 0.65,
+        "costo_soles": 304455000,
+        "precision": 0.8613,
+        "recall": 0.142
+      },
+      {
+        "umbral": 0.66,
+        "costo_soles": 304945000,
+        "precision": 0.8604,
+        "recall": 0.1387
+      },
+      {
+        "umbral": 0.67,
+        "costo_soles": 305415000,
+        "precision": 0.8676,
+        "recall": 0.1354
+      },
+      {
+        "umbral": 0.68,
+        "costo_soles": 306105000,
+        "precision": 0.8741,
+        "recall": 0.1306
+      },
+      {
+        "umbral": 0.69,
+        "costo_soles": 306895000,
+        "precision": 0.8851,
+        "recall": 0.125
+      },
+      {
+        "umbral": 0.7,
+        "costo_soles": 307220000,
+        "precision": 0.8856,
+        "recall": 0.1228
+      },
+      {
+        "umbral": 0.71,
+        "costo_soles": 307760000,
+        "precision": 0.8874,
+        "recall": 0.1191
+      },
+      {
+        "umbral": 0.72,
+        "costo_soles": 308200000,
+        "precision": 0.8848,
+        "recall": 0.1162
+      },
+      {
+        "umbral": 0.73,
+        "costo_soles": 308840000,
+        "precision": 0.8912,
+        "recall": 0.1118
+      },
+      {
+        "umbral": 0.74,
+        "costo_soles": 309325000,
+        "precision": 0.8936,
+        "recall": 0.1084
+      },
+      {
+        "umbral": 0.75,
+        "costo_soles": 309705000,
+        "precision": 0.8941,
+        "recall": 0.1059
+      },
+      {
+        "umbral": 0.76,
+        "costo_soles": 309955000,
+        "precision": 0.9068,
+        "recall": 0.104
+      },
+      {
+        "umbral": 0.77,
+        "costo_soles": 310825000,
+        "precision": 0.9078,
+        "recall": 0.0981
+      },
+      {
+        "umbral": 0.78,
+        "costo_soles": 311810000,
+        "precision": 0.9051,
+        "recall": 0.0915
+      },
+      {
+        "umbral": 0.79,
+        "costo_soles": 312555000,
+        "precision": 0.9176,
+        "recall": 0.0863
+      },
+      {
+        "umbral": 0.8,
+        "costo_soles": 313145000,
+        "precision": 0.9253,
+        "recall": 0.0823
+      },
+      {
+        "umbral": 0.81,
+        "costo_soles": 314075000,
+        "precision": 0.9238,
+        "recall": 0.076
+      },
+      {
+        "umbral": 0.82,
+        "costo_soles": 314885000,
+        "precision": 0.9317,
+        "recall": 0.0705
+      },
+      {
+        "umbral": 0.83,
+        "costo_soles": 315580000,
+        "precision": 0.9468,
+        "recall": 0.0657
+      },
+      {
+        "umbral": 0.84,
+        "costo_soles": 316295000,
+        "precision": 0.9429,
+        "recall": 0.0609
+      },
+      {
+        "umbral": 0.85,
+        "costo_soles": 317270000,
+        "precision": 0.9545,
+        "recall": 0.0542
+      },
+      {
+        "umbral": 0.86,
+        "costo_soles": 318255000,
+        "precision": 0.9556,
+        "recall": 0.0476
+      },
+      {
+        "umbral": 0.87,
+        "costo_soles": 318795000,
+        "precision": 0.9675,
+        "recall": 0.0439
+      },
+      {
+        "umbral": 0.88,
+        "costo_soles": 319440000,
+        "precision": 0.9907,
+        "recall": 0.0395
+      },
+      {
+        "umbral": 0.89,
+        "costo_soles": 320205000,
+        "precision": 1.0,
+        "recall": 0.0343
+      },
+      {
+        "umbral": 0.9,
+        "costo_soles": 320755000,
+        "precision": 1.0,
+        "recall": 0.0306
+      },
+      {
+        "umbral": 0.91,
+        "costo_soles": 321085000,
+        "precision": 1.0,
+        "recall": 0.0284
+      },
+      {
+        "umbral": 0.92,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      {
+        "umbral": 0.93,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      {
+        "umbral": 0.94,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      {
+        "umbral": 0.95,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      {
+        "umbral": 0.96,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      {
+        "umbral": 0.97,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      {
+        "umbral": 0.98,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      {
+        "umbral": 0.99,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      },
+      {
+        "umbral": 1.0,
+        "costo_soles": 325320000,
+        "precision": 0.0,
+        "recall": 0.0
+      }
+    ]
+  },
+  "sensibilidad_costos": [
+    {
+      "razon": "10:1",
+      "costo_accidente_soles": 50000,
+      "eficacia": 0.3,
+      "caso_base": false,
+      "prueba_inspeccionar_todas_soles": 668150000,
+      "prueba_regla_trimestre_anterior_soles": 150585000,
+      "prueba_no_inspeccionar_soles": 148750000,
+      "regresion_logistica": {
+        "umbral": 0.38,
+        "costo_validacion_soles": 130270000,
+        "costo_prueba_soles": 143110000,
+        "inspecciones_prueba": 1617,
+        "recall_prueba": 0.3076
+      },
+      "random_forest": {
+        "umbral": 0.3,
+        "costo_validacion_soles": 130365000,
+        "costo_prueba_soles": 143085000,
+        "inspecciones_prueba": 1609,
+        "recall_prueba": 0.3072
+      },
+      "mejor_modelo_validacion": "regresion_logistica"
+    },
+    {
+      "razon": "10:1",
+      "costo_accidente_soles": 50000,
+      "eficacia": 0.5,
+      "caso_base": false,
+      "prueba_inspeccionar_todas_soles": 638400000,
+      "prueba_regla_trimestre_anterior_soles": 141245000,
+      "prueba_no_inspeccionar_soles": 148750000,
+      "regresion_logistica": {
+        "umbral": 0.22,
+        "costo_validacion_soles": 120895000,
+        "costo_prueba_soles": 133830000,
+        "inspecciones_prueba": 3021,
+        "recall_prueba": 0.4037
+      },
+      "random_forest": {
+        "umbral": 0.1825,
+        "costo_validacion_soles": 120755000,
+        "costo_prueba_soles": 133955000,
+        "inspecciones_prueba": 2976,
+        "recall_prueba": 0.399
+      },
+      "mejor_modelo_validacion": "random_forest"
+    },
+    {
+      "razon": "10:1",
+      "costo_accidente_soles": 50000,
+      "eficacia": 0.7,
+      "caso_base": false,
+      "prueba_inspeccionar_todas_soles": 608650000,
+      "prueba_regla_trimestre_anterior_soles": 131905000,
+      "prueba_no_inspeccionar_soles": 148750000,
+      "regresion_logistica": {
+        "umbral": 0.1325,
+        "costo_validacion_soles": 108605000,
+        "costo_prueba_soles": 122000000,
+        "inspecciones_prueba": 5339,
+        "recall_prueba": 0.5133
+      },
+      "random_forest": {
+        "umbral": 0.1225,
+        "costo_validacion_soles": 108990000,
+        "costo_prueba_soles": 121630000,
+        "inspecciones_prueba": 4873,
+        "recall_prueba": 0.4945
+      },
+      "mejor_modelo_validacion": "regresion_logistica"
+    },
+    {
+      "razon": "24:1",
+      "costo_accidente_soles": 120000,
+      "eficacia": 0.3,
+      "caso_base": false,
+      "prueba_inspeccionar_todas_soles": 813925000,
+      "prueba_regla_trimestre_anterior_soles": 339221000,
+      "prueba_no_inspeccionar_soles": 357000000,
+      "regresion_logistica": {
+        "umbral": 0.1325,
+        "costo_validacion_soles": 296976000,
+        "costo_prueba_soles": 328723000,
+        "inspecciones_prueba": 5339,
+        "recall_prueba": 0.5133
+      },
+      "random_forest": {
+        "umbral": 0.1225,
+        "costo_validacion_soles": 297431000,
+        "costo_prueba_soles": 328409000,
+        "inspecciones_prueba": 4873,
+        "recall_prueba": 0.4945
+      },
+      "mejor_modelo_validacion": "regresion_logistica"
+    },
+    {
+      "razon": "24:1",
+      "costo_accidente_soles": 120000,
+      "eficacia": 0.5,
+      "caso_base": true,
+      "prueba_inspeccionar_todas_soles": 742525000,
+      "prueba_regla_trimestre_anterior_soles": 316805000,
+      "prueba_no_inspeccionar_soles": 357000000,
+      "regresion_logistica": {
+        "umbral": 0.0775,
+        "costo_validacion_soles": 260405000,
+        "costo_prueba_soles": 292300000,
+        "inspecciones_prueba": 8972,
+        "recall_prueba": 0.6138
+      },
+      "random_forest": {
+        "umbral": 0.07,
+        "costo_validacion_soles": 259865000,
+        "costo_prueba_soles": 291830000,
+        "inspecciones_prueba": 9238,
+        "recall_prueba": 0.6239
+      },
+      "mejor_modelo_validacion": "random_forest"
+    },
+    {
+      "razon": "24:1",
+      "costo_accidente_soles": 120000,
+      "eficacia": 0.7,
+      "caso_base": false,
+      "prueba_inspeccionar_todas_soles": 671125000,
+      "prueba_regla_trimestre_anterior_soles": 294389000,
+      "prueba_no_inspeccionar_soles": 357000000,
+      "regresion_logistica": {
+        "umbral": 0.065,
+        "costo_validacion_soles": 218268000,
+        "costo_prueba_soles": 247720000,
+        "inspecciones_prueba": 10568,
+        "recall_prueba": 0.6487
+      },
+      "random_forest": {
+        "umbral": 0.07,
+        "costo_validacion_soles": 218585000,
+        "costo_prueba_soles": 247286000,
+        "inspecciones_prueba": 9238,
+        "recall_prueba": 0.6239
+      },
+      "mejor_modelo_validacion": "regresion_logistica"
+    },
+    {
+      "razon": "50:1",
+      "costo_accidente_soles": 250000,
+      "eficacia": 0.3,
+      "caso_base": false,
+      "prueba_inspeccionar_todas_soles": 1084650000,
+      "prueba_regla_trimestre_anterior_soles": 689545000,
+      "prueba_no_inspeccionar_soles": 743750000,
+      "regresion_logistica": {
+        "umbral": 0.0675,
+        "costo_validacion_soles": 586790000,
+        "costo_prueba_soles": 651270000,
+        "inspecciones_prueba": 10184,
+        "recall_prueba": 0.6427
+      },
+      "random_forest": {
+        "umbral": 0.07,
+        "costo_validacion_soles": 586495000,
+        "costo_prueba_soles": 650740000,
+        "inspecciones_prueba": 9238,
+        "recall_prueba": 0.6239
+      },
+      "mejor_modelo_validacion": "random_forest"
+    },
+    {
+      "razon": "50:1",
+      "costo_accidente_soles": 250000,
+      "eficacia": 0.5,
+      "caso_base": false,
+      "prueba_inspeccionar_todas_soles": 935900000,
+      "prueba_regla_trimestre_anterior_soles": 642845000,
+      "prueba_no_inspeccionar_soles": 743750000,
+      "regresion_logistica": {
+        "umbral": 0.035,
+        "costo_validacion_soles": 490250000,
+        "costo_prueba_soles": 551490000,
+        "inspecciones_prueba": 18823,
+        "recall_prueba": 0.7701
+      },
+      "random_forest": {
+        "umbral": 0.0325,
+        "costo_validacion_soles": 491280000,
+        "costo_prueba_soles": 550120000,
+        "inspecciones_prueba": 18199,
+        "recall_prueba": 0.7654
+      },
+      "mejor_modelo_validacion": "regresion_logistica"
+    },
+    {
+      "razon": "50:1",
+      "costo_accidente_soles": 250000,
+      "eficacia": 0.7,
+      "caso_base": false,
+      "prueba_inspeccionar_todas_soles": 787150000,
+      "prueba_regla_trimestre_anterior_soles": 596145000,
+      "prueba_no_inspeccionar_soles": 743750000,
+      "regresion_logistica": {
+        "umbral": 0.0275,
+        "costo_validacion_soles": 382310000,
+        "costo_prueba_soles": 436895000,
+        "inspecciones_prueba": 23259,
+        "recall_prueba": 0.8128
+      },
+      "random_forest": {
+        "umbral": 0.0275,
+        "costo_validacion_soles": 382445000,
+        "costo_prueba_soles": 437610000,
+        "inspecciones_prueba": 22212,
+        "recall_prueba": 0.8013
+      },
+      "mejor_modelo_validacion": "regresion_logistica"
+    }
+  ],
+  "importancias": {
+    "tipo": "coeficiente estandarizado (signo = dirección del efecto)",
+    "valores": {
+      "horas_trabajadas": 1.0146,
+      "empleados_prom": 0.4499,
+      "tasa_lesiones": 0.0302,
+      "tasa_lesiones_4t": -0.0328,
+      "tasa_lesiones_12t": 0.3813,
+      "accidentes_dp_4t": 0.2226,
+      "tasa_dp_4t": 0.0339,
+      "dias_perdidos_4t": -0.0593,
+      "es_subterranea": 0.0585,
+      "es_carbon": 0.1456
+    }
+  },
+  "referencia_mediana": {
+    "horas_trabajadas": 2279.0,
+    "empleados_prom": 5.0,
+    "tasa_lesiones": 0.0,
+    "tasa_lesiones_4t": 0.0,
+    "tasa_lesiones_12t": 0.0,
+    "accidentes_dp_4t": 0.0,
+    "tasa_dp_4t": 0.0,
+    "dias_perdidos_4t": 0.0,
+    "es_subterranea": 0.0,
+    "es_carbon": 0.0
+  },
+  "rangos": {
+    "horas_trabajadas": {
+      "min": 0.0,
+      "max": 1982601.0,
+      "p01": 1.0,
+      "p99": 141275.72
+    },
+    "empleados_prom": {
+      "min": 0.0,
+      "max": 3719.0,
+      "p01": 1.0,
+      "p99": 260.0
+    },
+    "tasa_lesiones": {
+      "min": 0.0,
+      "max": 200000.0,
+      "p01": 0.0,
+      "p99": 35.6585
+    },
+    "tasa_lesiones_4t": {
+      "min": 0.0,
+      "max": 20000.0,
+      "p01": 0.0,
+      "p99": 27.9175
+    },
+    "tasa_lesiones_12t": {
+      "min": 0.0,
+      "max": 20000.0,
+      "p01": 0.0,
+      "p99": 22.2034
+    },
+    "accidentes_dp_4t": {
+      "min": 0.0,
+      "max": 101.0,
+      "p01": 0.0,
+      "p99": 4.0
+    },
+    "tasa_dp_4t": {
+      "min": 0.0,
+      "max": 20000.0,
+      "p01": 0.0,
+      "p99": 16.0877
+    },
+    "dias_perdidos_4t": {
+      "min": 0.0,
+      "max": 9259.0,
+      "p01": 0.0,
+      "p99": 342.0
+    },
+    "es_subterranea": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 1.0
+    },
+    "es_carbon": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p99": 1.0
+    }
+  },
+  "casos_verificacion": [
+    {
+      "mine_id": "3401902",
+      "periodo": "2024-T2",
+      "features": {
+        "horas_trabajadas": 5220.0,
+        "empleados_prom": 11.0,
+        "tasa_lesiones": 0.0,
+        "tasa_lesiones_4t": 0.0,
+        "tasa_lesiones_12t": 0.0,
+        "accidentes_dp_4t": 0.0,
+        "tasa_dp_4t": 0.0,
+        "dias_perdidos_4t": 0.0,
+        "es_subterranea": 0.0,
+        "es_carbon": 0.0
+      },
+      "probabilidad_sklearn": 0.011878
+    },
+    {
+      "mine_id": "1401845",
+      "periodo": "2026-T2",
+      "features": {
+        "horas_trabajadas": 6254.0,
+        "empleados_prom": 10.0,
+        "tasa_lesiones": 0.0,
+        "tasa_lesiones_4t": 0.0,
+        "tasa_lesiones_12t": 0.0,
+        "accidentes_dp_4t": 0.0,
+        "tasa_dp_4t": 0.0,
+        "dias_perdidos_4t": 0.0,
+        "es_subterranea": 0.0,
+        "es_carbon": 0.0
+      },
+      "probabilidad_sklearn": 0.012478
+    },
+    {
+      "mine_id": "4300380",
+      "periodo": "2024-T2",
+      "features": {
+        "horas_trabajadas": 68.0,
+        "empleados_prom": 1.0,
+        "tasa_lesiones": 0.0,
+        "tasa_lesiones_4t": 0.0,
+        "tasa_lesiones_12t": 0.0,
+        "accidentes_dp_4t": 0.0,
+        "tasa_dp_4t": 0.0,
+        "dias_perdidos_4t": 0.0,
+        "es_subterranea": 0.0,
+        "es_carbon": 0.0
+      },
+      "probabilidad_sklearn": 0.000706
+    },
+    {
+      "mine_id": "3304686",
+      "periodo": "2026-T2",
+      "features": {
+        "horas_trabajadas": 6704.0,
+        "empleados_prom": 13.0,
+        "tasa_lesiones": 0.0,
+        "tasa_lesiones_4t": 0.0,
+        "tasa_lesiones_12t": 6.866245746612549,
+        "accidentes_dp_4t": 0.0,
+        "tasa_dp_4t": 0.0,
+        "dias_perdidos_4t": 0.0,
+        "es_subterranea": 0.0,
+        "es_carbon": 0.0
+      },
+      "probabilidad_sklearn": 0.036375
+    },
+    {
+      "mine_id": "4000053",
+      "periodo": "2025-T1",
+      "features": {
+        "horas_trabajadas": 4158.0,
+        "empleados_prom": 8.0,
+        "tasa_lesiones": 0.0,
+        "tasa_lesiones_4t": 0.0,
+        "tasa_lesiones_12t": 4.455037593841553,
+        "accidentes_dp_4t": 0.0,
+        "tasa_dp_4t": 0.0,
+        "dias_perdidos_4t": 0.0,
+        "es_subterranea": 0.0,
+        "es_carbon": 0.0
+      },
+      "probabilidad_sklearn": 0.020573
+    }
+  ],
+  "diferencia_onnx_sklearn": 2.2102494245945792e-07
+}
