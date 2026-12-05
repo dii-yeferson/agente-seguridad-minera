@@ -307,7 +307,7 @@ export default function Dashboard() {
         />
       </div>
 
-      <ModelPanel abierto={panelModelo} onCerrar={() => setPanelModelo(false)} metricas={m} />
+      <ModelPanel abierto={panelModelo} onCerrar={() => setPanelModelo(false)} metricas={m} verificacion={ctx.verificacion} />
     </main>
   );
 }

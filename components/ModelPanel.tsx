@@ -68,7 +68,17 @@ function CurvaCosto({ m }: { m: Metricas }) {
   );
 }
 
-export default function ModelPanel({ abierto, onCerrar, metricas: m }: { abierto: boolean; onCerrar: () => void; metricas: Metricas }) {
+export default function ModelPanel({
+  abierto,
+  onCerrar,
+  metricas: m,
+  verificacion,
+}: {
+  abierto: boolean;
+  onCerrar: () => void;
+  metricas: Metricas;
+  verificacion: { casos: number; diferenciaMax: number } | null;
+}) {
   const [conjunto, setConjunto] = useState<"prueba" | "validacion">("prueba");
   const [umbral, setUmbral] = useState<"optimo" | "0_5">("optimo");
   const nombres = Object.keys(m.modelos);
@@ -125,6 +135,14 @@ export default function ModelPanel({ abierto, onCerrar, metricas: m }: { abierto
                   {NOMBRES_MODELO[m.modelo_elegido]} · umbral {m.umbral.toFixed(4)}
                 </h2>
                 <p className="mt-1 text-sm text-white/60">Criterio: {m.criterio_eleccion}.</p>
+                {verificacion && (
+                  <p className="mt-1 text-xs text-white/50">
+                    <span className={verificacion.diferenciaMax < 1e-4 ? "text-[#30d158]" : "text-[#ff453a]"}>●</span> ONNX en el
+                    navegador: {verificacion.casos} casos de verificación, diferencia máxima frente a scikit-learn{" "}
+                    {verificacion.diferenciaMax.toExponential(1)}
+                    {m.diferencia_onnx_sklearn !== undefined && ` (en Databricks: ${m.diferencia_onnx_sklearn.toExponential(1)})`}
+                  </p>
+                )}
               </div>
               <button onClick={onCerrar} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg hover:bg-white/20">
                 ✕
@@ -183,8 +201,10 @@ export default function ModelPanel({ abierto, onCerrar, metricas: m }: { abierto
                 </table>
               </div>
               <p className="mt-2 text-xs text-white/45">
-                Con umbral 0.5 el modelo casi no detecta accidentes: el costo de un accidente es mucho mayor que el de
-                una inspección, por eso el umbral se baja hasta el punto de mínimo costo.
+                Con umbral 0.5 el modelo elegido detecta solo el{" "}
+                {pct(m.modelos[m.modelo_elegido].prueba_umbral_0_5.recall)} de los accidentes en prueba (frente a{" "}
+                {pct(m.modelos[m.modelo_elegido].prueba_umbral_optimo.recall)} con el umbral óptimo): un accidente cuesta mucho más que una inspección, por eso
+                el umbral se baja hasta el punto de mínimo costo.
               </p>
             </section>
 

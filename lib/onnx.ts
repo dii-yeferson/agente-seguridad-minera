@@ -68,6 +68,8 @@ export interface Metricas {
   importancias: { tipo: string; valores: Record<string, number> };
   referencia_mediana: Record<string, number>;
   rangos: Record<string, { min: number; max: number; p01: number; p99: number }>;
+  casos_verificacion?: { mine_id: string; periodo: string; features: Features; probabilidad_sklearn: number }[];
+  diferencia_onnx_sklearn?: number;
 }
 
 export type Features = Record<string, number>;

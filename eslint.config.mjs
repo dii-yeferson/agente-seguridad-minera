@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Binarios de terceros copiados por scripts/copiar-wasm.mjs
+    "public/duckdb/**",
+    "public/ort/**",
   ]),
 ]);
 

@@ -31,6 +31,8 @@ export interface Contexto {
   sector: PuntoSector[];
   filasGold: number;
   minasHistoricas: number;
+  /** casos_verificacion de metricas.json recalculados en el navegador */
+  verificacion: { casos: number; diferenciaMax: number } | null;
 }
 
 const periodoDe = (q: number) => `${Math.floor(q / 4)}-T${(q % 4) + 1}`;
@@ -49,6 +51,11 @@ export async function cargarContexto(progreso: (paso: string) => void): Promise<
 
   progreso("Cargando modelo ONNX");
   const metricas = await cargarMetricas();
+  const casos = metricas.casos_verificacion ?? [];
+  const pCasos = casos.length ? await predecirLote(casos.map((c) => c.features)) : [];
+  const verificacion = casos.length
+    ? { casos: casos.length, diferenciaMax: Math.max(...casos.map((c, i) => Math.abs(pCasos[i] - c.probabilidad_sklearn))) }
+    : null;
 
   progreso("Calculando el riesgo de cada unidad");
   const cols = ["mine_id", "nombre_mina", "estado_eeuu", "tipo_mina", "coal_metal", "commodity", ...metricas.features];
@@ -93,6 +100,7 @@ export async function cargarContexto(progreso: (paso: string) => void): Promise<
     sector,
     filasGold: filas,
     minasHistoricas: minas_hist,
+    verificacion,
   };
 }
 
