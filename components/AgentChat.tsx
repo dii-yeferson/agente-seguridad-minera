@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Plan } from "@/lib/tools";
 import ApprovalCard from "./ApprovalCard";
+import { Icono, LogoAgente } from "./Iconos";
 
 export type ItemChat =
   | { id: string; tipo: "usuario"; texto: string }
@@ -94,10 +95,12 @@ function Markdown({ texto }: { texto: string }) {
   return <div className="space-y-1">{bloques}</div>;
 }
 
-function ChipHerramienta({ item }: { item: Extract<ItemChat, { tipo: "herramienta" }> }) {
+function ChipHerramienta({ item, onVerMina }: { item: Extract<ItemChat, { tipo: "herramienta" }>; onVerMina: (id: string) => void }) {
   const [abierto, setAbierto] = useState(false);
   const [titulo, motor] = NOMBRE_HERRAMIENTA[item.nombre] ?? [item.nombre, ""];
   const color = item.estado === "error" ? "#ff453a" : item.estado === "ok" ? "#30d158" : "#0a84ff";
+  const args = item.args as { mine_id?: unknown } | null;
+  const mineId = item.estado === "ok" && args && typeof args.mine_id === "string" ? args.mine_id.padStart(7, "0") : null;
   return (
     <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="max-w-[92%]">
       <button
@@ -119,6 +122,11 @@ function ChipHerramienta({ item }: { item: Extract<ItemChat, { tipo: "herramient
         <code className="truncate text-white/40">{item.nombre}</code>
         {item.ms !== undefined && <span className="text-white/35">· {item.ms} ms</span>}
       </button>
+      {mineId && (
+        <button onClick={() => onVerMina(mineId)} className="ml-2 mt-1 text-[11px] text-[#64d2ff] hover:underline">
+          Ver unidad {mineId} →
+        </button>
+      )}
       {item.estado === "error" && <p className="mt-1 pl-3 text-xs text-[#ff8a80]">{item.error}</p>}
       <AnimatePresence>
         {abierto && (
@@ -146,11 +154,66 @@ interface Props {
   onDecidir: (plan: Plan, d: "APROBADO" | "RECHAZADO", comentario: string) => void;
   onDescargarTraza: (id: string) => void;
   onDescargarTodo: () => void;
+  onVerMina: (id: string) => void;
+  /** "panel": columna lateral junto a cualquier vista; "pagina": vista "Agente de seguridad" del menú. */
+  modo: "panel" | "pagina";
+  onOcultar?: () => void;
+}
+
+// Dictado por voz con la Web Speech API del navegador (sin librerías).
+interface ReconocimientoVoz {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
+  onend: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+type ConstructorVoz = new () => ReconocimientoVoz;
+const claseVoz = (): ConstructorVoz | null => {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as { SpeechRecognition?: ConstructorVoz; webkitSpeechRecognition?: ConstructorVoz };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+};
+
+function useDictado(onTexto: (t: string) => void) {
+  const [escuchando, setEscuchando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const rec = useRef<ReconocimientoVoz | null>(null);
+  const soportado = claseVoz() !== null;
+
+  const alternar = () => {
+    if (escuchando) {
+      rec.current?.stop();
+      return;
+    }
+    const Clase = claseVoz();
+    if (!Clase) return;
+    const r = new Clase();
+    r.lang = "es-PE";
+    r.interimResults = true;
+    r.continuous = false;
+    r.onresult = (e) => {
+      let texto = "";
+      for (let i = 0; i < e.results.length; i++) texto += e.results[i][0].transcript;
+      onTexto(texto.trimStart());
+    };
+    r.onerror = (e) => setError(e.error === "not-allowed" ? "Permite el uso del micrófono en el navegador." : `Dictado: ${e.error}`);
+    r.onend = () => setEscuchando(false);
+    setError(null);
+    rec.current = r;
+    r.start();
+    setEscuchando(true);
+  };
+  return { escuchando, soportado, error, alternar };
 }
 
 export default function AgentChat(p: Props) {
   const [texto, setTexto] = useState("");
   const fin = useRef<HTMLDivElement>(null);
+  const voz = useDictado(setTexto);
 
   useEffect(() => {
     fin.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -163,24 +226,33 @@ export default function AgentChat(p: Props) {
   };
 
   return (
-    <aside className="vidrio flex h-[calc(100vh-140px)] min-h-[640px] flex-col xl:sticky xl:top-5">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-[#0a84ff] to-[#bf5af2] text-lg">
-            ✦
-          </div>
-          <div>
-            <p className="font-semibold">Agente de seguridad</p>
-            <p className="text-xs text-white/50">{p.modeloLlm ?? "LLM vía NVIDIA"} · 5 herramientas</p>
+    <aside
+      className={`vidrio flex min-h-0 flex-col !rounded-[26px] ${
+        p.modo === "panel" ? "h-[calc(100vh-24px)] w-full" : "mx-auto h-[calc(100vh-112px)] w-full max-w-[980px]"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3.5">
+        <div className="flex min-w-0 items-center gap-3">
+          <LogoAgente tamano={38} />
+          <div className="min-w-0">
+            <p className="truncate font-semibold">Agente de seguridad</p>
+            <p className="truncate text-xs text-white/50">{p.modeloLlm ?? "LLM vía NVIDIA"} · 5 herramientas</p>
           </div>
         </div>
-        <button
-          onClick={p.onDescargarTodo}
-          className="rounded-full border border-white/15 px-3 py-1 text-xs text-white/70 hover:bg-white/10"
-          title="Descargar las trazas de toda la sesión"
-        >
-          Trazas
-        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            onClick={p.onDescargarTodo}
+            className="grid h-8 w-8 place-items-center rounded-full text-white/60 hover:bg-white/10 hover:text-white"
+            title="Descargar las trazas de la sesión"
+          >
+            <Icono nombre="descargar" className="h-4 w-4" />
+          </button>
+          {p.onOcultar && (
+            <button onClick={p.onOcultar} className="grid h-8 w-8 place-items-center rounded-full text-white/60 hover:bg-white/10 hover:text-white" title="Ocultar el agente">
+              <Icono nombre="cerrar" className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {p.llm === "sin_conexion" && (
@@ -193,10 +265,11 @@ export default function AgentChat(p: Props) {
       <div className="scroll-fino flex-1 space-y-3 overflow-y-auto px-4 py-4">
         {p.items.length === 0 && (
           <div className="px-2 pt-6 text-center">
+            <div className="mx-auto mb-3 w-fit">
+              <LogoAgente tamano={52} />
+            </div>
             <p className="text-lg font-semibold">¿A dónde enviamos las inspecciones?</p>
-            <p className="mt-1 text-sm text-white/55">
-              Pregunta por el historial, el riesgo de una unidad, un escenario hipotético o pide un plan de inspección.
-            </p>
+            <p className="mt-1 text-sm text-white/55">Consulta, predice, explica, simula y propone planes. Escribe o dicta.</p>
           </div>
         )}
         {p.items.map((it) => {
@@ -214,7 +287,7 @@ export default function AgentChat(p: Props) {
                 {it.texto}
               </motion.p>
             );
-          if (it.tipo === "herramienta") return <ChipHerramienta key={it.id} item={it} />;
+          if (it.tipo === "herramienta") return <ChipHerramienta key={it.id} item={it} onVerMina={p.onVerMina} />;
           if (it.tipo === "plan")
             return (
               <ApprovalCard key={it.id} plan={it.plan} decision={it.decision} onDecidir={(d, c) => p.onDecidir(it.plan, d, c)} />
@@ -272,18 +345,33 @@ export default function AgentChat(p: Props) {
           <input
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            placeholder="Escribe tu pregunta…"
-            className="flex-1 bg-transparent text-[15px] outline-none placeholder:text-white/35"
+            placeholder={voz.escuchando ? "Escuchando…" : "Escribe o dicta tu pregunta…"}
+            className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-white/35"
           />
+          {voz.soportado && (
+            <button
+              type="button"
+              onClick={voz.alternar}
+              className={`relative grid h-9 w-9 shrink-0 place-items-center rounded-full transition ${
+                voz.escuchando ? "bg-[#ff453a] text-white" : "text-white/65 hover:bg-white/10 hover:text-white"
+              }`}
+              aria-label={voz.escuchando ? "Detener dictado" : "Dictar por voz"}
+              title={voz.escuchando ? "Detener dictado" : "Dictar por voz. Usa el reconocimiento de voz del navegador; en Chrome el audio se procesa en servidores de Google."}
+            >
+              {voz.escuchando && <span className="absolute inset-0 animate-ping rounded-full bg-[#ff453a]/50" />}
+              <Icono nombre="mic" className="relative h-[18px] w-[18px]" />
+            </button>
+          )}
           <button
             type="submit"
             disabled={p.ocupado || !texto.trim()}
-            className="grid h-9 w-9 place-items-center rounded-full bg-[#0a84ff] text-lg font-bold disabled:opacity-35"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0a84ff] text-lg font-bold disabled:opacity-35"
             aria-label="Enviar"
           >
             ↑
           </button>
         </form>
+        {voz.error && <p className="mt-2 px-2 text-xs text-[#ff8a80]">{voz.error}</p>}
       </div>
     </aside>
   );

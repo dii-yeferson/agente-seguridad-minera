@@ -1,6 +1,6 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useMemo, useState } from "react";
 import { num, pct, soles } from "@/lib/formato";
 import { NOMBRES_MODELO, type EvalModelo, type Metricas } from "@/lib/onnx";
@@ -69,13 +69,9 @@ function CurvaCosto({ m }: { m: Metricas }) {
 }
 
 export default function ModelPanel({
-  abierto,
-  onCerrar,
   metricas: m,
   verificacion,
 }: {
-  abierto: boolean;
-  onCerrar: () => void;
   metricas: Metricas;
   verificacion: { casos: number; diferenciaMax: number } | null;
 }) {
@@ -111,23 +107,7 @@ export default function ModelPanel({
   const eficacias = [...new Set(sens.map((s) => s.eficacia))];
 
   return (
-    <AnimatePresence>
-      {abierto && (
-        <>
-          <motion.div
-            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onCerrar}
-          />
-          <motion.aside
-            className="vidrio scroll-fino fixed inset-y-3 right-3 z-50 w-[min(760px,calc(100vw-24px))] overflow-y-auto !rounded-[32px] !bg-[#0d1222]/85 p-7"
-            initial={{ x: "105%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "105%" }}
-            transition={{ type: "spring", stiffness: 260, damping: 30 }}
-          >
+          <div className="vidrio mx-auto max-w-[1100px] p-6 lg:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="titulo-panel">Elección del modelo según el negocio</p>
@@ -144,9 +124,6 @@ export default function ModelPanel({
                   </p>
                 )}
               </div>
-              <button onClick={onCerrar} className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-lg hover:bg-white/20">
-                ✕
-              </button>
             </div>
 
             <div className="mt-5 grid grid-cols-3 gap-3 text-sm">
@@ -312,9 +289,6 @@ export default function ModelPanel({
                   })}
               </div>
             </section>
-          </motion.aside>
-        </>
-      )}
-    </AnimatePresence>
+          </div>
   );
 }

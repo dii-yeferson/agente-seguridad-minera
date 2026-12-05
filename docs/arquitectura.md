@@ -243,6 +243,7 @@ En capas, de la entrada a la decisión:
 | Modelo y métricas | Archivos estáticos de la aplicación | Solo importancias y medianas, a través de `explicar_factores`. |
 | Conversación | Navegador → `/api/llm` → proveedor del LLM | Sí. La ruta de servidor no la almacena. |
 | API key | Variable de entorno del servidor (`NVIDIA_API_KEY`) | No; nunca se expone al navegador. |
+| Voz del dictado (botón de micrófono del chat) | Reconocimiento de voz del navegador (Web Speech API). En Chrome el audio se procesa en servidores de Google. | Solo el texto transcrito, como cualquier pregunta escrita. |
 
 **En el prototipo** los datos son públicos (MSHA, EE. UU.), por lo que enviar indicadores agregados a una API externa no expone información confidencial.
 
@@ -307,6 +308,7 @@ Todos los binarios del navegador (DuckDB‑WASM, su extensión Parquet y ONNX Ru
 | **Inyección de instrucciones.** | Que un texto en los datos altere el comportamiento. | Superficie baja (§7); regla explícita en el prompt de sistema. |
 | **Latencia.** Mistral Large 4 razona antes de responder: cada llamada tarda del orden de 10 a 50 s, y una pregunta con 2–3 herramientas puede pasar del minuto. | Experiencia lenta en la demostración. | La función de servidor admite hasta 300 s; la interfaz muestra qué herramienta se está ejecutando. Un modelo más rápido del catálogo se prueba cambiando `NVIDIA_MODEL`. |
 | **Variabilidad entre ejecuciones.** | La misma pregunta puede redactarse distinto. | Las cifras no varían (vienen del ONNX); solo varía la redacción. |
+| **Dictado por voz con un servicio externo.** En Chrome, la Web Speech API envía el audio a Google para transcribirlo. | Lo dictado sale del perímetro (R1). | Es opcional: el botón solo aparece si el navegador lo soporta y escribir sigue disponible. En producción se desactiva o se reemplaza por un reconocedor local. |
 
 ### 11.3 Lo que el sistema no hace
 

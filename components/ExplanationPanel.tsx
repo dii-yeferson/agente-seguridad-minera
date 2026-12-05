@@ -1,17 +1,15 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useState } from "react";
 import { num } from "@/lib/formato";
 import type { Contribucion } from "@/lib/tools";
 
 export default function ExplanationPanel({ contribuciones }: { contribuciones: Contribucion[] | null }) {
+  const [todas, setTodas] = useState(false);
   const max = Math.max(0.5, ...(contribuciones ?? []).map((c) => Math.abs(c.efecto_pp)));
   return (
-    <div className="vidrio p-5">
-      <p className="titulo-panel">¿Por qué este riesgo?</p>
-      <p className="mb-4 text-sm text-white/55">
-        Cuánto cambia la probabilidad si cada variable tuviera el valor mediano del sector (puntos porcentuales)
-      </p>
+    <div>
       {!contribuciones ? (
         <div className="space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -20,11 +18,15 @@ export default function ExplanationPanel({ contribuciones }: { contribuciones: C
         </div>
       ) : (
         <div className="space-y-2.5">
-          {contribuciones.slice(0, 7).map((c, i) => {
+          {contribuciones.slice(0, todas ? undefined : 5).map((c, i) => {
             const positivo = c.efecto_pp >= 0;
             const ancho = (Math.abs(c.efecto_pp) / max) * 50;
             return (
-              <div key={c.variable} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_48px] items-center gap-3">
+              <div
+                key={c.variable}
+                className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_48px] items-center gap-3"
+                title={c.coeficiente !== undefined ? `Coeficiente ${c.coeficiente.toFixed(3)} · aporte ${c.contribucion_logodds?.toFixed(2)} log-odds` : undefined}
+              >
                 <div className="min-w-0">
                   <p className="truncate text-sm">{c.etiqueta}</p>
                   <p className="tabular truncate text-xs text-white/45">
@@ -51,6 +53,11 @@ export default function ExplanationPanel({ contribuciones }: { contribuciones: C
               </div>
             );
           })}
+          {contribuciones.length > 5 && (
+            <button onClick={() => setTodas((x) => !x)} className="pt-1 text-xs text-[#64d2ff] hover:underline">
+              {todas ? "Ver solo las 5 principales" : `Ver las ${contribuciones.length} variables`}
+            </button>
+          )}
         </div>
       )}
     </div>
